@@ -1,0 +1,28 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [
+        {
+            "Command": "dependencies\\Visual Studio\\vcredist_x64.exe",
+            "Args": ["/q", "/norestart"],
+            "ValidReturns": [ 0, 5100 ]
+        },
+        {
+            "Command": "dependencies\\Visual Studio 2015\\vc_redist.x86.exe",
+            "Args": ["/quiet", "/norestart"],
+            "ValidReturns": [ 0, 5100 ]
+        },
+        {
+            "Command": "dependencies\\Visual Studio 2015\\vc_redist.x64.exe",
+            "Args": ["/quiet", "/norestart"],
+            "ValidReturns": [ 0, 5100 ]
+        },
+        {
+            "Command": "dependencies\\DirectXJune2010\\DXSETUP.exe",
+            "Args": ["/silent"]
+        }
+    ],
+ "Main": {
+   "Command": "WRC8.exe",
+   "Args": []
+ }
+}

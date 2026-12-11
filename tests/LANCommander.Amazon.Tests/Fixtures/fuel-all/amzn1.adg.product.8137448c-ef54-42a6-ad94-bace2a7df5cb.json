@@ -1,0 +1,8 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [  ],
+ "Main": {
+   "Command": "Ms Holmes The Case of the Dancing Men CE.exe",
+   "Args": []
+ }
+}

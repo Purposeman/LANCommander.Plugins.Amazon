@@ -1,0 +1,9 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [  ],
+ "Main": {
+   "Command": "Common\\ScummVM\\scummvm.exe",
+   "DesktopShortcutIconFile": "Common\\ScummVM\\Indy3.ico",
+   "Args": ['-c', 'last-crusade.ini', 'last-crusade']
+ }
+}

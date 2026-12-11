@@ -1,0 +1,8 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [  ],
+ "Main": {
+   "Command": "Heaven Dust 2.exe",
+   "Args": []
+ }
+}

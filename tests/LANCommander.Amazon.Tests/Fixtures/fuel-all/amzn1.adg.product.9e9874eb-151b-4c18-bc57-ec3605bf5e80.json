@@ -1,0 +1,23 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [
+        {
+            "Command": "dependencies\\Visual Studio\\vcredist_x86_2010.exe",
+            "Args": ["/q", "/norestart"],
+            "ValidReturns": [ 0, 5100 ]
+        },
+        {
+            "Command": "dependencies\\Visual Studio\\vcredist_x64.exe",
+       	    "Args": ["/quiet", "/norestart"],
+            "ValidReturns": [ 0, 5100 ]
+        },
+        {
+            "Command": "dependencies\\DirectXJune2010\\DXSETUP.exe",
+            "Args": ["/silent"]
+        }
+    ],
+ "Main": {
+   "Command": "WRC9.exe",
+   "Args": []
+ }
+}

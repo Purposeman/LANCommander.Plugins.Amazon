@@ -1,0 +1,28 @@
+{
+	"SchemaVersion": "2",
+	"PostInstall": [
+
+		{
+			"Command": "dependencies\\Visual Studio\\vcredist_x86.exe",
+			"Args": ["/q", "/norestart"],
+			"ValidReturns": [0, 5100]
+		},
+
+		{
+			"Command": "dependencies\\Visual Studio\\vcredist_x64.exe",
+			"Args": ["/q", "/norestart"],
+			"ValidReturns": [0, 5100]
+		},
+
+		{
+			"Command": "dependencies\\DirectX\\DXSETUP.exe",
+			"Args": ["/silent"]
+		}
+	],
+	"Main":
+
+	{
+		"Command": "GSGameExe.exe",
+		"Args": []
+	}
+}

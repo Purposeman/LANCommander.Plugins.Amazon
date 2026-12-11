@@ -94,3 +94,38 @@ public class FuelReaderTests
         Assert.Throws<FormatException>(() => FuelReader.Parse("{ Main: "));
     }
 }
+
+public class FuelLibraryTests
+{
+    // Every fuel.json from a real 88-game library (amazon-probe survey, December 2026).
+    public static TheoryData<string> AllFiles() =>
+        new(Directory.GetFiles(Fixture.PathOf("fuel-all"), "*.json").Select(Path.GetFileName).Order()!);
+
+    [Theory]
+    [MemberData(nameof(AllFiles))]
+    public void Every_real_fuel_json_reads(string file)
+    {
+        var fuel = FuelReader.Parse(File.ReadAllText(Fixture.PathOf("fuel-all", file)));
+
+        Assert.Equal("2", fuel.SchemaVersion);
+        Assert.NotNull(fuel.Main);
+        Assert.EndsWith(".exe", fuel.Main.Command, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain('\\', fuel.Main.Command);
+        Assert.Empty(fuel.UnknownFields);
+        Assert.All(fuel.PostInstall, step => Assert.DoesNotContain('\\', step.Command));
+    }
+
+    [Fact]
+    public void Covers_the_variants_seen()
+    {
+        var all = Directory.GetFiles(Fixture.PathOf("fuel-all"), "*.json")
+            .Select(path => FuelReader.Parse(File.ReadAllText(path)))
+            .ToList();
+
+        Assert.Equal(88, all.Count);
+        Assert.Equal(59, all.Count(fuel => fuel.PostInstall.Count == 0));
+        Assert.Equal(25, all.Count(fuel => fuel.PostInstall.Any(step => step.Command.EndsWith("DXSETUP.exe", StringComparison.OrdinalIgnoreCase))));
+        Assert.Single(all, fuel => fuel.Registry.Count > 0);
+        Assert.Equal(5, all.Count(fuel => fuel.Main!.Args.Count > 0));
+    }
+}

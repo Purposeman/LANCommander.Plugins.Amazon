@@ -1,0 +1,8 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [  ],
+ "Main": {
+   "Command": "CAR_20170817_23824_FullGame.exe",
+   "Args": []
+ }
+}

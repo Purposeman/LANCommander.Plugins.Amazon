@@ -1,0 +1,21 @@
+{
+    "SchemaVersion": "2",
+    "PostInstall": [
+        {
+            "Command": "Install.bat",
+            "Args": [
+                "/silent"
+            ]
+        },
+        {
+            "Command": "dependencies\\DirectX\\DXSETUP.exe",
+            "Args": [
+                "/silent"
+            ]
+        }
+    ],
+    "Main": {
+        "Command": "swkotor2.exe",
+        "Args": []
+    }
+}

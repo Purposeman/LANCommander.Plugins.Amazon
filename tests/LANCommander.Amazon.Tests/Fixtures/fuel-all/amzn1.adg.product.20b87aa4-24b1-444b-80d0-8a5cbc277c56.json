@@ -1,0 +1,8 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [  ],
+ "Main": {
+   "Command": "Tiny Robots Recharged.exe",
+   "Args": []
+ }
+}

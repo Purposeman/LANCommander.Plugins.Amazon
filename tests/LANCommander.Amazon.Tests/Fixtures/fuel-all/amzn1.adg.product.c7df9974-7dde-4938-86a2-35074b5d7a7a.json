@@ -1,0 +1,14 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [
+{
+
+            "Command": "dependencies\\DirectX\\DXSETUP.exe",
+            "Args": ["/silent"]
+}
+],
+ "Main": {
+   "Command": "WALL-E\\WALL-E.exe",
+   "Args": []
+ }
+}

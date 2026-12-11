@@ -1,0 +1,13 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [
+     {
+       "Command": "dependencies\\vcredist_x86.exe",
+       "Args": ["/q", "/norestart"]
+     }
+ ],
+ "Main": {
+   "Command": "mslug3.exe",
+   "Args": []
+ }
+}

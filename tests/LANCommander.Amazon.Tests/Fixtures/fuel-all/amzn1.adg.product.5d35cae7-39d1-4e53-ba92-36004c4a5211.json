@@ -1,0 +1,14 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [ 
+   {
+       "Command": "dependencies\\oalinst.exe",
+       "Args": ["/quiet", "/norestart"],
+       "ValidReturns": [ 0, 5100 ]
+   },
+  ],
+ "Main": {
+   "Command": "Baldur.exe",
+   "Args": []
+ }
+}

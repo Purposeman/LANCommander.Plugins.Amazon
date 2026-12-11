@@ -1,0 +1,13 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [ 
+ {
+    "Command": "dependencies\\DirectX\\DXSETUP.exe",
+    "Args": ["/silent"]
+  }
+  ],
+ "Main": {
+   "Command": "MonkeyIsland102.exe",
+   "Args": []
+ }
+}

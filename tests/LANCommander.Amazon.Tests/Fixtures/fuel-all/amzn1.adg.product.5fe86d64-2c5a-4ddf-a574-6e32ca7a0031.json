@@ -1,0 +1,48 @@
+{
+    "SchemaVersion": "2",
+	"PostInstall": [
+		{
+		  "Command": "Install.bat",
+		  "Args": ["/silent"]
+		},
+                {
+            		"Command": "dependencies\\DirectX\\DXSETUP.exe",
+            		"Args": ["/silent"]
+        	}
+	],
+    "Registry": [
+        {
+            "Key": "HKEY_CURRENT_USER\\SOFTWARE\\LucasArts Entertainment Company LLC\\Monkey4\\Retail",
+            "SubKeyValues": {
+                "Analyze Path": ".\\SysCheck.exe",
+                "CD Path": ".",
+                "executable": "%game.installpath%\\Monkey4.exe",
+                "GUID": "{00000000-0000-0000-0000-000000000000}",
+                "Install Path": "%game.installpath%",
+                "JoystickID": "1",
+                "Launcher": "%game.installpath%\\Monkey.exe",
+                "SoundCard": "TRUE",
+                "Source Dir": "%game.installpath%\\",
+                "SourcePath": "%game.installpath%\\"
+            },
+            "Type": "STRING",
+            "Operation": "WRITE"
+        },
+        {
+            "Key": "HKEY_CURRENT_USER\\SOFTWARE\\LucasArts Entertainment Company LLC\\Monkey4\\Retail",
+            "SubKeyValues": {
+                "Installed": "2",
+                "InstallType": "0",
+                "Magic": "599924",
+                "Registration": "2",
+                "OpenGL": "1"
+            },
+            "Type": "DWORD",
+            "Operation": "WRITE"
+        }
+    ],
+    "Main": {
+        "Command": "Monkey4Launcher.exe",
+        "Args": []
+    }
+}

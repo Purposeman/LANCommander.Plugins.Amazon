@@ -1,0 +1,18 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [
+        {
+            "Command": "dependencies\\Visual Studio\\vcredist_x86.exe",
+            "Args": ["/Q"],
+            "ValidReturns": [ 0, 5100 ]
+        },
+        {
+            "Command": "dependencies\\DirectX\\DXSETUP.exe",
+            "Args": ["/silent"]
+        }
+    ],
+ "Main": {
+   "Command": "Fahrenheit.exe",
+   "Args": []
+ }
+}

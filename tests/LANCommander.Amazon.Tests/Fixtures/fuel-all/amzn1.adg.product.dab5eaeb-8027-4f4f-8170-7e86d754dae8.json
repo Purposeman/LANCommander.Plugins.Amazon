@@ -1,0 +1,19 @@
+{
+ "SchemaVersion":  "2",
+ "PostInstall": [
+{
+            "Command": "dependencies\\VS\\VC_redist.x64.exe",
+            "Args": ["/q", "/norestart"],
+            "ValidReturns": [ 0, 5100 ]
+        },
+{
+            "Command": "dependencies\\VS\\VC_redist.x86.exe",
+            "Args": ["/q", "/norestart"],
+            "ValidReturns": [ 0, 5100 ]
+}
+],
+ "Main": {
+   "Command": "Simulakros.exe",
+   "Args": []
+ }
+}
