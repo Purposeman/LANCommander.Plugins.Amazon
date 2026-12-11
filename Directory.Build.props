@@ -7,5 +7,7 @@
     <IsPackable>false</IsPackable>
     <!-- The LANCommander server this plugin targets (the frozen fork). -->
     <LANCommanderVersion>2.2.1</LANCommanderVersion>
+    <!-- Audit only our own references: the SDK's dependencies come from the server at run time. -->
+    <NuGetAuditMode>direct</NuGetAuditMode>
   </PropertyGroup>
 </Project>

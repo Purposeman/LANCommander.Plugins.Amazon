@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Turns an Amazon game (manifest, fuel.json, downloaded files) into a LANCommander .lcx package. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\LANCommander.Amazon\LANCommander.Amazon.csproj" />
+  </ItemGroup>
+
+  <!--
+    The SDK is provided by the host that loads the plugin, so none of it is copied. Anything that
+    runs this library outside a host (tests, amazon-probe) references the SDK itself.
+  -->
+  <ItemGroup>
+    <PackageReference Include="LANCommander.SDK" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LANCommander.Amazon.Tests" />
+  </ItemGroup>
+
+</Project>

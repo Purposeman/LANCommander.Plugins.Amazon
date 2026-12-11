@@ -12,10 +12,11 @@ For personal use with your own library.
 | Project | |
 | --- | --- |
 | `src/LANCommander.Amazon` | Sign-in, library, download manifests (`manifest.proto`), `fuel.json` (JSON5) and a verified downloader. No server dependency. |
+| `src/LANCommander.Amazon.Packaging` | Plans and writes the `.lcx` package: play action from `fuel.json`, registry and PostInstall as scripts (using the fork's `Invoke-InPrefix`), runtime installers left to the Runtime Pack, import report in the game's notes. |
 | `tests/LANCommander.Amazon.Tests` | xunit tests, against real manifests and `fuel.json` files under `Fixtures/`. |
 | `tools/AmazonProbe` | `amazon-probe`, a command-line tool that tries the library against the real service. |
 
-Still to come: packaging into LCX (`LANCommander.Amazon.Packaging`) and the plugin itself.
+Still to come: the plugin itself.
 
 ## Build
 

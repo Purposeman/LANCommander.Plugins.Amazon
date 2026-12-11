@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\LANCommander.Amazon\LANCommander.Amazon.csproj" />
+    <ProjectReference Include="..\..\src\LANCommander.Amazon.Packaging\LANCommander.Amazon.Packaging.csproj" />
+    <PackageReference Include="LANCommander.SDK" />
   </ItemGroup>
 
 </Project>

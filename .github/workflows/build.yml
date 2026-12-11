@@ -22,10 +22,10 @@ jobs:
       - name: Publish amazon-probe (linux-x64)
         run: >
           dotnet publish tools/AmazonProbe -c Release -r linux-x64 --self-contained
-          -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=none
+          -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
           -o out/probe
 
       - uses: actions/upload-artifact@v4
         with:
           name: amazon-probe-linux-x64
-          path: out/probe/amazon-probe
+          path: out/probe/

@@ -31,6 +31,10 @@ try
         ["info", var game] => await Info(game),
         ["download", var game, var folder] => await DownloadGame(game, folder),
         ["survey", var folder] => await Survey(folder),
+        ["package", var game, var output] => await Package(game, output, null, true),
+        ["package", var game, var output, "--from", var source] => await Package(game, output, source, true),
+        ["package", var game, var output, "--no-runtime-pack"] => await Package(game, output, null, false),
+        ["package", var game, var output, "--from", var source, "--no-runtime-pack"] => await Package(game, output, source, false),
         ["logout"] => await Logout(),
         _ => Usage(),
     };
@@ -61,6 +65,9 @@ int Usage()
           info <spel>            nedladdningsinfo, manifest och fuel.json (laddar bara ner fuel.json)
           download <spel> <mapp> ladda ner hela spelet
           survey <mapp>          spara manifest + fuel.json för alla spel och en sammanfattning
+          package <spel> <fil.lcx> [--from <mapp>] [--no-runtime-pack]
+                                 bygg ett LCX-paket. Med --from används ett redan nedladdat spel
+                                 (t.ex. nile:s mapp); annars laddas filerna ner först.
           logout                 avregistrera enheten och glöm inloggningen
 
         <spel> = produkt-ID eller en del av titeln.
@@ -307,6 +314,95 @@ async Task<int> Survey(string folder)
     var failed = results.Count(result => result.GetType().GetProperty("error") is not null);
     Console.WriteLine($"\n\nKlart: {results.Count} spel, {failed} fel. Sparat i {root}");
     Console.WriteLine($"Packa ihop:  tar czf survey.tgz -C {Path.GetDirectoryName(root)} {Path.GetFileName(root)}");
+    return 0;
+}
+
+async Task<int> Package(string query, string output, string? from, bool runtimePack)
+{
+    var credentials = await Fresh();
+    var game = await Find(credentials, query);
+    var download = await api.GetGameDownloadAsync(credentials, game.Id);
+    var manifest = await api.GetManifestAsync(download);
+    var options = new LANCommander.Amazon.Packaging.PackageOptions { RuntimePackLinked = runtimePack };
+
+    var work = from is null
+        ? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!, $".{Path.GetFileNameWithoutExtension(output)}-files")
+        : Path.GetFullPath(from);
+
+    // fuel.json and the PostInstall batch files first: the plan needs them.
+    var fuelFile = manifest.Files.FirstOrDefault(file => file.Path.Equals(FuelReader.FileName, StringComparison.OrdinalIgnoreCase))
+        ?? throw new InvalidOperationException("Spelet har ingen fuel.json.");
+
+    if (from is null)
+        await new AmazonDownloader(http).DownloadAsync(download, [new DownloadItem(fuelFile, fuelFile.Path)], work);
+
+    var fuel = FuelReader.Parse(await File.ReadAllTextAsync(Path.Combine(work, fuelFile.Path)));
+    var input = new LANCommander.Amazon.Packaging.PackageInput(game, download.VersionId, manifest, fuel, new Dictionary<string, string>());
+    var toRead = LANCommander.Amazon.Packaging.PackagePlanner.FilesToRead(input);
+
+    if (from is null && toRead.Count > 0)
+        await new AmazonDownloader(http).DownloadAsync(download, toRead.Select(file => new DownloadItem(file, file.Path)).ToList(), work);
+
+    var texts = toRead
+        .Where(file => File.Exists(Path.Combine(work, file.Path)))
+        .ToDictionary(file => file.Path, file => File.ReadAllText(Path.Combine(work, file.Path)));
+    input = input with { TextFiles = texts };
+
+    var plan = LANCommander.Amazon.Packaging.PackagePlanner.Plan(input, options);
+
+    Console.WriteLine($"{game.Product.Title}: {plan.Files.Count} filer ({plan.TotalSize / 1024d / 1024 / 1024:0.00} GB), " +
+                      $"{plan.Excluded.Count} utelämnade ({plan.ExcludedSize / 1024d / 1024:0} MB), {plan.Scripts.Count} skript");
+
+    if (from is null)
+    {
+        // Files go where the plan says (merged folder names), as the plugin will do it.
+        var started = DateTime.UtcNow;
+        var progress = new Progress<DownloadProgress>(p =>
+            Console.Write($"\r  laddar ner {p.BytesDone * 100d / Math.Max(1, p.BytesTotal),5:0.0} %  {p.FilesDone}/{p.FilesTotal} filer   "));
+        await new AmazonDownloader(http).DownloadAsync(download, plan.Files, work, progress: progress);
+        Console.WriteLine($"\n  nedladdat på {(DateTime.UtcNow - started):hh\\:mm\\:ss}");
+    }
+    else
+    {
+        // A tree from elsewhere: check that it is this version before packaging it.
+        var wrong = plan.Files
+            .Where(item => new FileInfo(Path.Combine(work, item.File.Path)) is var info && (!info.Exists || info.Length != item.File.Size))
+            .Select(item => item.File.Path)
+            .ToList();
+
+        if (wrong.Count > 0)
+            throw new InvalidDataException($"{wrong.Count} filer i {work} saknas eller har fel storlek (t.ex. {wrong[0]}). " +
+                                           "Mappen är kanske en annan version – kör utan --from för att ladda ner.");
+    }
+
+    var packaging = new Progress<LANCommander.Amazon.Packaging.PackagingProgress>(p =>
+        Console.Write($"\r  packar {p.BytesDone * 100d / Math.Max(1, p.BytesTotal),5:0.0} %  {p.FilesDone}/{p.FilesTotal} filer   "));
+
+    var result = await LANCommander.Amazon.Packaging.AmazonPackageBuilder.BuildAsync(
+        input, plan, work, output, [], options,
+        sourcePath: from is null ? null : item => item.File.Path,
+        progress: packaging);
+
+    Console.WriteLine($"\n\nSkrev {Path.GetFullPath(output)} ({new FileInfo(output).Length / 1024d / 1024:0} MB)\n");
+    Console.WriteLine(plan.Report);
+
+    if (plan.Warnings.Count > 0)
+    {
+        Console.WriteLine("\nVarningar:");
+        foreach (var warning in plan.Warnings)
+            Console.WriteLine($"  - {warning}");
+    }
+
+    foreach (var script in plan.Scripts)
+    {
+        Console.WriteLine($"\n--- {script.Type} ({(script.Platforms == 0 ? "alla plattformar" : script.Platforms.ToString())}{(script.RequiresAdmin ? ", admin" : "")}) ---");
+        Console.WriteLine(script.Contents);
+    }
+
+    if (from is null)
+        Directory.Delete(work, recursive: true);
+
+    Console.WriteLine("Obs: paketet är inte kopplat till något Runtime Pack – koppla det i LANCommander efter importen.");
     return 0;
 }
 

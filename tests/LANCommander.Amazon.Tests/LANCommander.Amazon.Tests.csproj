@@ -9,6 +9,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\LANCommander.Amazon\LANCommander.Amazon.csproj" />
+    <ProjectReference Include="..\..\src\LANCommander.Amazon.Packaging\LANCommander.Amazon.Packaging.csproj" />
+    <!-- The host provides the SDK to the plugin; the tests need it themselves (and its PowerShell). -->
+    <PackageReference Include="LANCommander.SDK" />
   </ItemGroup>
 
   <ItemGroup>

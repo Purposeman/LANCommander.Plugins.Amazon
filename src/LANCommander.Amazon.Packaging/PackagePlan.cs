@@ -1,0 +1,70 @@
+using LANCommander.Amazon.Download;
+using LANCommander.Amazon.Fuel;
+using LANCommander.Amazon.Library;
+using LANCommander.Amazon.Manifests;
+using LANCommander.Amazon.Paths;
+using LANCommander.SDK.Enums;
+
+namespace LANCommander.Amazon.Packaging;
+
+/// <summary>Everything known about a game before its files are fetched.</summary>
+/// <param name="Game">The entitlement, for its title and metadata.</param>
+/// <param name="VersionId">The version being packaged.</param>
+/// <param name="Manifest">The download manifest.</param>
+/// <param name="Fuel">The game's fuel.json.</param>
+/// <param name="TextFiles">
+/// Small game files already fetched, by normalized path – the batch files PostInstall runs, so they
+/// can be looked into. Missing ones are treated as unknown.
+/// </param>
+public sealed record PackageInput(
+    Entitlement Game,
+    string VersionId,
+    AmazonManifest Manifest,
+    FuelConfig Fuel,
+    IReadOnlyDictionary<string, string> TextFiles);
+
+public sealed class PackageOptions
+{
+    /// <summary>
+    /// A redistributable that installs the common runtimes on Windows (the Runtime Pack) is linked
+    /// to the game. Then DirectX, Visual C++, .NET, PhysX, XNA and OpenAL aren't run on Windows,
+    /// and their installers are left out of the archive where nothing else needs them.
+    /// </summary>
+    public bool RuntimePackLinked { get; init; } = true;
+
+    /// <summary>Recorded as the author of the package's records.</summary>
+    public string Author { get; init; } = "LANCommander.Plugins.Amazon";
+}
+
+/// <summary>A script the package carries.</summary>
+/// <param name="Type">When it runs.</param>
+/// <param name="Platforms">Where it runs; None means everywhere.</param>
+/// <param name="RequiresAdmin">Asks for administrator rights on Windows.</param>
+/// <param name="Contents">The PowerShell.</param>
+public sealed record PlannedScript(ScriptType Type, RuntimePlatform Platforms, bool RequiresAdmin, string Contents);
+
+/// <summary>A file left out of the archive, and why.</summary>
+public sealed record ExcludedFile(ManifestFile File, string Reason);
+
+/// <summary>What goes into the package, decided before anything big is downloaded.</summary>
+/// <param name="Files">Files to fetch and archive, with the path each gets in the archive.</param>
+/// <param name="Excluded">Files left out.</param>
+/// <param name="Main">How the game starts.</param>
+/// <param name="Steps">The PostInstall steps, as recognised.</param>
+/// <param name="Scripts">Scripts for the package.</param>
+/// <param name="Warnings">Things worth a look, most important first.</param>
+/// <param name="CaseConflicts">Folders merged because they differed only in letter case.</param>
+/// <param name="Report">A plain-text account of what was done, for the game's notes.</param>
+public sealed record PackagePlan(
+    IReadOnlyList<DownloadItem> Files,
+    IReadOnlyList<ExcludedFile> Excluded,
+    FuelCommand Main,
+    IReadOnlyList<ClassifiedStep> Steps,
+    IReadOnlyList<PlannedScript> Scripts,
+    IReadOnlyList<string> Warnings,
+    IReadOnlyList<CaseConflict> CaseConflicts,
+    string Report)
+{
+    public long TotalSize => Files.Sum(item => item.File.Size);
+    public long ExcludedSize => Excluded.Sum(item => item.File.Size);
+}

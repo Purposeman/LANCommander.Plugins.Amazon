@@ -6,6 +6,7 @@
     <PackageVersion Include="Google.Protobuf" Version="3.29.3" />
     <PackageVersion Include="Grpc.Tools" Version="2.68.1" />
     <PackageVersion Include="SharpCompress" Version="0.50.0" />
+    <PackageVersion Include="LANCommander.SDK" Version="$(LANCommanderVersion)" />
 
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
