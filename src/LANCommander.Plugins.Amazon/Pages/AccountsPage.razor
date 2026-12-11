@@ -1,0 +1,234 @@
+@page "/Plugins/Amazon/Accounts"
+@implements IDisposable
+@inject AmazonAccountStore Accounts
+@inject AmazonAccountLinker Linker
+@inject AmazonPendingLogins Logins
+@inject AmazonLibraryService Library
+@inject AmazonLibraryCache LibraryCache
+@inject NotificationService Notifications
+
+<AmazonHeader Current="@AmazonRoutes.Accounts" />
+
+<PageContent>
+    <div class="amz-columns">
+        <section class="amz-section" aria-labelledby="amz-linked">
+            <h2 id="amz-linked" class="amz-kicker">Linked accounts</h2>
+
+            @if (_accounts.Count == 0)
+            {
+                <Card>
+                    <Empty Small Title="No accounts linked yet" Description="Link an Amazon account to start importing games." Icon="IconType.UserCircle" />
+                </Card>
+            }
+
+            @foreach (var account in _accounts)
+            {
+                <Card Class="@(account.NeedsReauthentication ? "amz-needs-attention" : null)">
+                    <div class="amz-account">
+                        <div class="amz-account-head">
+                            <Avatar Name="@account.Name" ColorKey="@account.UserId" Large />
+                            <div>
+                                <div class="amz-account-name">
+                                    @account.Name
+                                    @if (account.NeedsReauthentication)
+                                    {
+                                        <Tag Warning>Link again</Tag>
+                                    }
+                                    else
+                                    {
+                                        <Tag Success>Linked</Tag>
+                                    }
+                                </div>
+                                <div class="amz-meta" style="margin-top: 2px">
+                                    @if (LibraryCache.Count(account.Id) is { } count)
+                                    {
+                                        @AmazonFormat.Count(count, "game", "games")<text> · </text>
+                                    }
+                                    linked <LocalTime Value="account.LinkedOn.UtcDateTime" Format="d MMM yyyy" />
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (account.NeedsReauthentication)
+                        {
+                            <Alert Warning>
+                                Amazon no longer accepts this account's sign-in. Link it again with the steps beside this.
+                            </Alert>
+                        }
+
+                        <div class="amz-account-actions">
+                            @if (account.NeedsReauthentication)
+                            {
+                                <span class="amz-caption amz-mono-inline">@account.LastError</span>
+                            }
+                            else
+                            {
+                                <span class="amz-caption">
+                                    @(LibraryCache.ReadOn(account.Id) is { } readOn ? $"Library read {AmazonFormat.Ago(readOn)}" : "Library not read recently")
+                                </span>
+                                <Button Small Icon="IconType.ArrowClockwise" Loading="_refreshing.Contains(account.Id)" OnClick="() => RefreshAsync(account)">Refresh library</Button>
+                            }
+                            <Popconfirm OnConfirm="() => RemoveAsync(account)" Title="@($"Unlink {account.Name}?")" Description="The plugin's device is removed from the Amazon account. Imported games stay." OkText="Unlink" Danger>
+                                <Button Small Text Danger Icon="IconType.LinkBreak">Unlink</Button>
+                            </Popconfirm>
+                        </div>
+                    </div>
+                </Card>
+            }
+        </section>
+
+        <Card Title="Link an account" Subtitle="About a minute">
+            <ol class="amz-steps">
+                <li class="amz-step">
+                    <AmazonStepNumber Number="1" Done="_openedSignIn || _code is not null" Now="!_openedSignIn && _code is null" />
+                    <div>
+                        <div class="amz-step-title">Sign in on Amazon</div>
+                        <div class="amz-caption" style="margin-bottom: 10px">
+                            The plugin signs in the way the Amazon Games app does, which shows up as a new device on the Amazon account.
+                            Amazon has no API for other applications, so you sign in on Amazon's own page and paste the address back here.
+                        </div>
+                        <Button Small Href="@_signInUrl" NewTab Icon="IconType.SignIn" @onclick="() => _openedSignIn = true">Open Amazon sign-in</Button>
+                    </div>
+                </li>
+                <li class="amz-step">
+                    <AmazonStepNumber Number="2" Done="_code is not null" />
+                    <div>
+                        <div class="amz-step-title">Copy the address Amazon lands on</div>
+                        <div class="amz-caption">
+                            After signing in, Amazon shows an ordinary amazon.com page (it may say the page wasn't found). Copy the address from the
+                            address bar. It contains <span class="amz-code">openid.oa2.authorization_code=</span>.
+                        </div>
+                    </div>
+                </li>
+                <li class="amz-step">
+                    <AmazonStepNumber Number="3" Now="_openedSignIn || _code is not null" />
+                    <div>
+                        <div class="amz-step-title">Paste the address</div>
+                        <label class="amz-step-label" for="amz-paste">Address</label>
+                        <div class="amz-paste">
+                            <TextInput id="amz-paste" Value="@_pasted" ValueChanged="PastedChanged" Immediate OnEnter="LinkAsync"
+                                       Placeholder="https://www.amazon.com/?openid.assoc_handle=...&openid.oa2.authorization_code=..." />
+                            <Button Primary OnClick="LinkAsync" Loading="_linking" Disabled="_code is null">Link account</Button>
+                        </div>
+                        @if (_error is not null)
+                        {
+                            <div class="amz-caption amz-paste-note amz-danger-text"><Icon Type="IconType.WarningCircle" />@_error</div>
+                        }
+                        else if (_code is not null)
+                        {
+                            <div class="amz-caption amz-paste-note amz-success-text"><Icon Type="IconType.CheckCircle" />Found a sign-in code. It works once and expires after a few minutes.</div>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(_pasted))
+                        {
+                            <div class="amz-caption amz-paste-note amz-warning-text"><Icon Type="IconType.WarningCircle" />There is no sign-in code in that. Copy the whole address, including <span class="amz-code">openid.oa2.authorization_code=</span>.</div>
+                        }
+                    </div>
+                </li>
+            </ol>
+        </Card>
+    </div>
+</PageContent>
+
+@code {
+    IReadOnlyList<AmazonAccount> _accounts = [];
+    readonly HashSet<Guid> _refreshing = [];
+    string _signInUrl = "";
+    string? _pasted;
+    string? _code;
+    string? _error;
+    bool _linking;
+    bool _openedSignIn;
+
+    protected override void OnInitialized()
+    {
+        _accounts = Accounts.GetAll();
+        _signInUrl = Logins.Current().Url;
+
+        Accounts.Changed += OnChanged;
+        LibraryCache.Changed += OnChanged;
+    }
+
+    void PastedChanged(string? pasted)
+    {
+        _pasted = pasted;
+        _code = AmazonLogin.ParseCode(pasted);
+        _error = null;
+    }
+
+    async Task LinkAsync()
+    {
+        if (_linking || _code is null || string.IsNullOrWhiteSpace(_pasted))
+            return;
+
+        _linking = true;
+        _error = null;
+
+        try
+        {
+            var account = await Linker.LinkAsync(_pasted);
+
+            LibraryCache.Invalidate(account.Id);
+
+            _pasted = null;
+            _code = null;
+            _openedSignIn = false;
+
+            Notifications.Success($"Linked {account.Name}");
+        }
+        catch (Exception exception) when (exception is ArgumentException or AmazonApiException or HttpRequestException)
+        {
+            _error = exception is AmazonApiException { StatusCode: System.Net.HttpStatusCode.BadRequest }
+                ? "Amazon refused the code. Codes work once and only for a few minutes: open the sign-in again and paste the new address."
+                : exception.Message;
+        }
+        finally
+        {
+            // A new sign-in either way: the old code is spent.
+            _signInUrl = Logins.Current().Url;
+            _linking = false;
+        }
+    }
+
+    async Task RefreshAsync(AmazonAccount account)
+    {
+        _refreshing.Add(account.Id);
+
+        try
+        {
+            var (_, problems) = await Library.GetOwnedGamesAsync(account.Id, refresh: true);
+
+            if (problems.Count > 0)
+                Notifications.Warning($"Could not read the library of {account.Name}", string.Join(" ", problems));
+        }
+        catch (Exception exception)
+        {
+            Notifications.Error(exception, $"Could not read the library of {account.Name}");
+        }
+        finally
+        {
+            _refreshing.Remove(account.Id);
+        }
+    }
+
+    async Task RemoveAsync(AmazonAccount account)
+    {
+        await Linker.UnlinkAsync(account.Id);
+        LibraryCache.Invalidate(account.Id);
+
+        Notifications.Success($"Unlinked {account.Name}");
+    }
+
+    void OnChanged()
+        => InvokeAsync(() =>
+        {
+            _accounts = Accounts.GetAll();
+
+            StateHasChanged();
+        });
+
+    public void Dispose()
+    {
+        Accounts.Changed -= OnChanged;
+        LibraryCache.Changed -= OnChanged;
+    }
+}

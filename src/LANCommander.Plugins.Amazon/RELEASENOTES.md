@@ -1,0 +1,6 @@
+### First version
+
+- Link Amazon Games accounts by signing in on Amazon and pasting the address you land on.
+- Browse the library, see which games are imported and which have a newer version on Amazon.
+- Import in the background: only the files the game needs are downloaded and checked, `fuel.json` becomes the play action, registry values and setup steps become scripts, and the import report goes into the game's notes.
+- Link a Runtime Pack in the settings to leave DirectX, Visual C++ and the like to it.

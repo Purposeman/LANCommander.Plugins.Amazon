@@ -1,0 +1,83 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>Links Amazon Games accounts to a LANCommander server and imports the games they own.</Description>
+    <Title>Amazon Games</Title>
+    <Version>0.1.0</Version>
+    <PackageTags>lancommander;lancommander-plugin;amazon;prime-gaming</PackageTags>
+    <PackageReleaseNotes>$([System.IO.File]::ReadAllText("$(MSBuildProjectDirectory)/RELEASENOTES.md"))</PackageReleaseNotes>
+    <!-- An unresolved component tag silently renders as a raw HTML element; fail the build instead -->
+    <WarningsAsErrors>$(WarningsAsErrors);RZ10012</WarningsAsErrors>
+    <LANCommanderDataDir Condition="'$(LANCommanderDataDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\LANCommander\LANCommander.Server\Data\</LANCommanderDataDir>
+    <PluginDeployDirectory>$([MSBuild]::EnsureTrailingSlash('$(LANCommanderDataDir)'))Plugins\$(AssemblyName)\</PluginDeployDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LANCommander.Amazon\LANCommander.Amazon.csproj" />
+    <ProjectReference Include="..\LANCommander.Amazon.Packaging\LANCommander.Amazon.Packaging.csproj" />
+  </ItemGroup>
+
+  <!--
+    Host assemblies: compile-time references only. The server loads these itself; copies of its own
+    would load a second time into the plugin's load context, where none of their types would be the
+    host's. KeepOnlyPluginFiles strips what they bring with them.
+  -->
+  <ItemGroup>
+    <PackageReference Include="LANCommander.SDK" ExcludeAssets="runtime" />
+    <PackageReference Include="LANCommander.Server.Plugins" ExcludeAssets="runtime" />
+    <PackageReference Include="LANCommander.Server.UI" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <PreserveCompilationContext>false</PreserveCompilationContext>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The assemblies the drop-in folder carries. Everything else in the output is removed. -->
+    <PluginAssembly Include="$(AssemblyName);LANCommander.Amazon;LANCommander.Amazon.Packaging;Google.Protobuf;SharpCompress" />
+  </ItemGroup>
+
+  <!-- From LANCommander.Plugins.GOG (MIT): cut the output back to the plugin's own files. -->
+  <Target Name="KeepOnlyPluginFiles" AfterTargets="CopyFilesToOutputDirectory">
+    <PropertyGroup>
+      <_PluginAssemblyNames>;@(PluginAssembly);</_PluginAssemblyNames>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PluginOutputFile Include="$(OutDir)**\*" />
+      <_PluginStrayFile Include="@(_PluginOutputFile)" Condition="'%(RecursiveDir)' != '' or !$(_PluginAssemblyNames.Contains(';%(Filename);'))" />
+    </ItemGroup>
+    <Delete Files="@(_PluginStrayFile)" />
+    <RemoveDir Directories="$([System.IO.Directory]::GetDirectories('$(OutDir)'))" />
+
+    <ItemGroup>
+      <_PluginUnexpectedAssembly Include="$(OutDir)*.dll" Exclude="@(PluginAssembly->'$(OutDir)%(Identity).dll')" />
+      <_PluginMissingAssembly Include="@(PluginAssembly)" Condition="!Exists('$(OutDir)%(Identity).dll')" />
+    </ItemGroup>
+    <Error Condition="'@(_PluginUnexpectedAssembly)' != ''" Text="Unexpected assemblies in the plugin output: @(_PluginUnexpectedAssembly->'%(Filename)%(Extension)', ', ')" />
+    <Error Condition="'@(_PluginMissingAssembly)' != ''" Text="Assemblies missing from the plugin output: @(_PluginMissingAssembly->'%(Identity).dll', ', ')" />
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LANCommander.Amazon.Tests" />
+  </ItemGroup>
+
+  <!-- dotnet build -t:Deploy copies the plugin into the host's Plugins folder. -->
+  <Target Name="Deploy" DependsOnTargets="Build">
+    <ItemGroup>
+      <_PluginFile Include="$(OutDir)*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PluginFile)" DestinationFiles="@(_PluginFile->'$(PluginDeployDirectory)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="Deployed $(AssemblyName) to $(PluginDeployDirectory)" />
+  </Target>
+
+  <!-- dotnet pack makes the package the server's Plugins page installs -->
+  <Import Project="..\..\build\PluginPackage.targets" />
+
+</Project>

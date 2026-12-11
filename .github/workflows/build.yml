@@ -19,6 +19,14 @@ jobs:
       - name: Test
         run: dotnet test --configuration Release
 
+      - name: Pack the plugin
+        run: dotnet pack src/LANCommander.Plugins.Amazon -c Release -o out/plugin
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LANCommander.Plugins.Amazon
+          path: out/plugin/*.nupkg
+
       - name: Publish amazon-probe (linux-x64)
         run: >
           dotnet publish tools/AmazonProbe -c Release -r linux-x64 --self-contained

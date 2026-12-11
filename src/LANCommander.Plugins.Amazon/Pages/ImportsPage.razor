@@ -1,0 +1,273 @@
+@page "/Plugins/Amazon/Imports"
+@implements IDisposable
+@inject AmazonImportJobService Jobs
+@inject AmazonAccountStore Accounts
+@inject AmazonLibraryCache LibraryCache
+@inject AmazonSettingsStore Settings
+
+<AmazonHeader Current="@AmazonRoutes.Imports" />
+
+<PageContent>
+    @if (_jobs.Count == 0)
+    {
+        <Empty Title="Nothing has been imported yet" Description="Games imported from the library will show here." Icon="IconType.ListChecks">
+            <Button Primary Href="@AmazonRoutes.Library" Icon="IconType.Storefront">Library</Button>
+        </Empty>
+    }
+    else
+    {
+        <div class="amz-stack">
+            @if (_running.Count > 0 || _queued.Count > 0)
+            {
+                <section class="amz-section" aria-labelledby="amz-running">
+                    <div class="amz-section-head" style="align-items: baseline">
+                        <h2 id="amz-running" class="amz-kicker">In progress</h2>
+                        <span class="amz-caption">
+                            @_running.Count of @AmazonFormat.Count(Slots, "import slot", "import slots") in use · <a href="@AmazonRoutes.Settings">Change in Settings</a>
+                        </span>
+                    </div>
+
+                    @foreach (var job in _running)
+                    {
+                        <Card>
+                            <div class="amz-job">
+                                <div class="amz-job-head">
+                                    <AmazonCover Src="@Cover(job)" Key="@CoverKey(job)" Large />
+                                    <div class="amz-job-heading">
+                                        <div class="amz-job-title">@job.Title <Tag Primary>@AmazonFormat.StageLabel(job.Stage)</Tag></div>
+                                        <div class="amz-meta" style="margin-top: 3px">
+                                            @Meta(job, from: true) · queued <LocalTime Value="job.CreatedOn.UtcDateTime" Format="HH:mm" />
+                                        </div>
+                                    </div>
+                                    <Button Small Danger Icon="IconType.X" OnClick="() => Jobs.Cancel(job.Id)">Cancel</Button>
+                                </div>
+
+                                @{ var stages = StagesFor(job); var current = Array.IndexOf(stages, job.Stage); }
+                                <ol class="amz-stepper" style="--amz-steps: @stages.Length" aria-label="Import stages">
+                                    @for (var i = 0; i < stages.Length; i++)
+                                    {
+                                        var state = i < current ? "amz-stage is-done" : i == current ? "amz-stage is-now" : "amz-stage";
+                                        <li class="@state" aria-current="@(i == current ? "step" : null)" style="@(i == current ? $"--amz-stage-progress: {Percent(job.Progress)}%" : null)">
+                                            <i></i>@AmazonFormat.StageLabel(stages[i])
+                                        </li>
+                                    }
+                                </ol>
+
+                                <div style="display: flex; flex-direction: column; gap: 8px">
+                                    @if (job.Progress is { } progress)
+                                    {
+                                        <div class="amz-progress is-lg" role="progressbar" aria-valuenow="@Percent(progress)" aria-valuemin="0" aria-valuemax="100" aria-label="@($"{AmazonFormat.StageLabel(job.Stage)} progress")">
+                                            <i style="width: @Percent(progress)%"></i>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <Progress Indeterminate NoValue />
+                                    }
+                                    <div class="amz-progress-detail">
+                                        <span class="amz-mono amz-secondary">@Transfer(job)</span>
+                                        <span class="amz-mono">@Remaining(job)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </Card>
+                    }
+
+                    @if (_queued.Count > 0)
+                    {
+                        <Card Class="amz-queue">
+                            @for (var i = 0; i < _queued.Count; i++)
+                            {
+                                var job = _queued[i];
+                                // Child content renders after the loop has moved on, so it needs its own copy
+                                var place = i == 0 ? "Queued · next" : $"Queued · {Ordinal(i + 1)}";
+                                <div class="amz-queue-row">
+                                    <AmazonCover Src="@Cover(job)" Key="@CoverKey(job)" Small />
+                                    <div class="amz-queue-title">
+                                        <div class="amz-title">@job.Title</div>
+                                        <div class="amz-meta">@Meta(job, from: true)</div>
+                                    </div>
+                                    <Tag>@place</Tag>
+                                    <span class="amz-caption" style="min-width: 150px">Starts when a slot is free</span>
+                                    <Button Small Text Icon="IconType.X" title="@($"Cancel {job.Title}")" aria-label="@($"Cancel {job.Title}")" OnClick="() => Jobs.Cancel(job.Id)" />
+                                </div>
+                            }
+                        </Card>
+                    }
+                </section>
+            }
+
+            @if (_finished.Count > 0)
+            {
+                <section class="amz-section" aria-labelledby="amz-history">
+                    <div class="amz-section-head">
+                        <h2 id="amz-history" class="amz-kicker">History</h2>
+                        <Badge Count="_finished.Count" Neutral />
+                        <div class="amz-spacer"></div>
+                        <Button Small Icon="IconType.Trash" OnClick="() => Jobs.ClearFinished()">Clear finished</Button>
+                    </div>
+
+                    <Table TItem="AmazonImportJobSnapshot" Items="_finished" Key="job => job.Id" PageSize="25" SettingsKey="plugin-amz-imports">
+                        <Columns>
+                            <TemplateColumn TItem="AmazonImportJobSnapshot" Title="Game">
+                                <div class="amz-title-cell">
+                                    <AmazonCover Src="@Cover(context)" Key="@CoverKey(context)" />
+                                    <div>
+                                        <div class="amz-title">@context.Title</div>
+                                        <div class="amz-meta">@Meta(context, from: false)</div>
+                                    </div>
+                                </div>
+                            </TemplateColumn>
+                            <TemplateColumn TItem="AmazonImportJobSnapshot" Title="Result" Width="34%">
+                                <div style="padding: 10px 0">
+                                    <Tag Success="@(context.Stage == AmazonImportStage.Completed)" Danger="@(context.Stage == AmazonImportStage.Failed)">
+                                        @AmazonFormat.StageLabel(context.Stage)
+                                    </Tag>
+                                    @if (context.Stage == AmazonImportStage.Failed && !string.IsNullOrEmpty(context.Error))
+                                    {
+                                        <div class="amz-caption amz-danger-text" style="margin-top: 6px">@context.Error</div>
+                                    }
+                                    @if (context.Warnings.Count > 0)
+                                    {
+                                        <details class="amz-warnings">
+                                            <summary class="amz-caption amz-warning-text">@AmazonFormat.Count(context.Warnings.Count, "warning", "warnings")</summary>
+                                            <ul>
+                                                @foreach (var warning in context.Warnings)
+                                                {
+                                                    <li class="amz-caption amz-secondary">@warning</li>
+                                                }
+                                            </ul>
+                                        </details>
+                                    }
+                                </div>
+                            </TemplateColumn>
+                            <TemplateColumn TItem="AmazonImportJobSnapshot" Title="Finished" Width="150px">
+                                @if (context.CompletedOn is { } completed)
+                                {
+                                    <span class="amz-meta"><LocalTime Value="completed.UtcDateTime" Format="d MMM HH:mm" /></span>
+                                }
+                            </TemplateColumn>
+                            <TemplateColumn TItem="AmazonImportJobSnapshot" Title="Took" Width="100px">
+                                @if (context.CompletedOn is { } completed && context.StartedOn is { } started)
+                                {
+                                    <span class="amz-mono">@AmazonFormat.Duration(completed - started)</span>
+                                }
+                            </TemplateColumn>
+                            <TemplateColumn TItem="AmazonImportJobSnapshot" Title="Actions" HideTitle Width="170px">
+                                <div class="amz-row-actions">
+                                    @if (context.Stage == AmazonImportStage.Completed && context.GameId is { } gameId)
+                                    {
+                                        <Button ExtraSmall Text Href="@($"/Games/{gameId}")">Open game</Button>
+                                    }
+                                    @if (context.Stage is AmazonImportStage.Failed or AmazonImportStage.Cancelled)
+                                    {
+                                        <Button ExtraSmall Icon="IconType.ArrowClockwise" OnClick="() => Jobs.Retry(context.Id)">Retry</Button>
+                                    }
+                                    <Button ExtraSmall Text Icon="IconType.Trash" title="Remove from history" aria-label="@($"Remove {context.Title} from history")" OnClick="() => Jobs.Remove(context.Id)" />
+                                </div>
+                            </TemplateColumn>
+                        </Columns>
+                    </Table>
+                </section>
+            }
+        </div>
+    }
+</PageContent>
+
+@code {
+    static readonly AmazonImportStage[] Stages =
+        [AmazonImportStage.Resolving, AmazonImportStage.Downloading, AmazonImportStage.Packaging, AmazonImportStage.Importing];
+
+    IReadOnlyList<AmazonImportJobSnapshot> _jobs = [];
+    List<AmazonImportJobSnapshot> _running = [];
+    List<AmazonImportJobSnapshot> _queued = [];
+    List<AmazonImportJobSnapshot> _finished = [];
+    IReadOnlyList<AmazonAccount> _accounts = [];
+
+    /// <summary>How many imports run at once: what the worker started with, else the setting.</summary>
+    int Slots => Jobs.Concurrency > 0 ? Jobs.Concurrency : Settings.Current.MaxConcurrentImports;
+
+    protected override void OnInitialized()
+    {
+        Read();
+
+        Jobs.Changed += OnJobsChanged;
+    }
+
+    void Read()
+    {
+        _jobs = Jobs.Jobs;
+        _accounts = Accounts.GetAll();
+        _running = _jobs.Where(job => job.Stage.IsActive() && job.Stage != AmazonImportStage.Queued).OrderBy(job => job.StartedOn).ToList();
+        // Oldest first: the order they will start in
+        _queued = _jobs.Where(job => job.Stage == AmazonImportStage.Queued).OrderBy(job => job.CreatedOn).ToList();
+
+        var finished = _jobs.Where(job => job.Stage.IsFinished()).OrderByDescending(job => job.CompletedOn ?? job.CreatedOn).ToList();
+
+        // The table reloads whenever it is handed a new list, which would lose its page
+        if (!finished.SequenceEqual(_finished))
+            _finished = finished;
+    }
+
+    static AmazonImportStage[] StagesFor(AmazonImportJobSnapshot job) => Stages;
+
+    string? Cover(AmazonImportJobSnapshot job) => LibraryCache.Find(job.ProductId)?.ImageUrl;
+
+    static string CoverKey(AmazonImportJobSnapshot job) => job.ProductId;
+
+    string Meta(AmazonImportJobSnapshot job, bool from)
+    {
+        var parts = new List<string>();
+
+        if (job.VersionId is { Length: > 0 } version)
+            parts.Add($"version {version[..Math.Min(8, version.Length)]}");
+
+        if (_accounts.FirstOrDefault(account => account.Id == job.AccountId) is { } account)
+            parts.Add(from ? $"from {account.Name}" : account.Name);
+
+        return string.Join(" · ", parts);
+    }
+
+    static string Percent(double? fraction) => ((fraction ?? 0) * 100).ToString("0.#", CultureInfo.InvariantCulture);
+
+    static string Transfer(AmazonImportJobSnapshot job)
+    {
+        if (job.Stage == AmazonImportStage.Downloading && job.BytesTotal > 0)
+        {
+            var transfer = $"{AmazonFormat.Bytes(job.BytesCompleted)} of {AmazonFormat.Bytes(job.BytesTotal)}";
+
+            return job.BytesPerSecond is > 0 and var speed ? $"{transfer} · {AmazonFormat.Bytes(speed)}/s" : transfer;
+        }
+
+        return job.Message ?? "";
+    }
+
+    static string Remaining(AmazonImportJobSnapshot job)
+    {
+        var parts = new List<string>();
+
+        if (job.Stage == AmazonImportStage.Downloading && job.BytesTotal > 0 && job.BytesPerSecond is > 0 and var speed)
+            parts.Add($"{AmazonFormat.Duration(TimeSpan.FromSeconds((job.BytesTotal - job.BytesCompleted) / speed))} left");
+
+        if (job.Stage == AmazonImportStage.Downloading && !string.IsNullOrEmpty(job.Message))
+            parts.Add(job.Message);
+
+        return string.Join(" · ", parts);
+    }
+
+    static string Ordinal(int number) => (number % 100) switch
+    {
+        11 or 12 or 13 => $"{number}th",
+        _ => (number % 10) switch { 1 => $"{number}st", 2 => $"{number}nd", 3 => $"{number}rd", _ => $"{number}th" },
+    };
+
+    void OnJobsChanged()
+        => InvokeAsync(() =>
+        {
+            Read();
+
+            StateHasChanged();
+        });
+
+    public void Dispose() => Jobs.Changed -= OnJobsChanged;
+}

@@ -13,10 +13,13 @@ For personal use with your own library.
 | --- | --- |
 | `src/LANCommander.Amazon` | Sign-in, library, download manifests (`manifest.proto`), `fuel.json` (JSON5) and a verified downloader. No server dependency. |
 | `src/LANCommander.Amazon.Packaging` | Plans and writes the `.lcx` package: play action from `fuel.json`, registry and PostInstall as scripts (using the fork's `Invoke-InPrefix`), runtime installers left to the Runtime Pack, import report in the game's notes. |
+| `src/LANCommander.Plugins.Amazon` | The server plugin: Accounts (link by pasting the address Amazon lands on), Library (owned games, imported, updates), Imports (background queue), Settings (Runtime Pack, redistributables, work directory). Shell from LANCommander.Plugins.GOG (MIT). |
 | `tests/LANCommander.Amazon.Tests` | xunit tests, against real manifests and `fuel.json` files under `Fixtures/`. |
 | `tools/AmazonProbe` | `amazon-probe`, a command-line tool that tries the library against the real service. |
 
-Still to come: the plugin itself.
+## Install
+
+Build `dotnet pack src/LANCommander.Plugins.Amazon -c Release -o out` (or take the `.nupkg` from the latest Actions run) and upload it under **Settings → Plugins** on the server. Then link an account under **Amazon Games → Accounts**, and choose the Runtime Pack under **Settings**.
 
 ## Build
 

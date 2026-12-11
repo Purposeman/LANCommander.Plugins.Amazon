@@ -31,6 +31,9 @@ public sealed record GameDownload(string DownloadUrl, string VersionId)
 /// <summary>The library and download endpoints the Amazon Games app uses.</summary>
 public sealed class AmazonDistributionClient(HttpClient http)
 {
+    /// <summary>Tests serve manifests they made themselves, which Amazon hasn't signed.</summary>
+    internal bool VerifyManifestSignature { get; init; } = true;
+
     public const string EntitlementsUrl = "https://gaming.amazon.com/api/distribution/entitlements";
     public const string DistributionUrl = "https://gaming.amazon.com/api/distribution/v2/public";
 
@@ -141,7 +144,7 @@ public sealed class AmazonDistributionClient(HttpClient http)
 
         var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
 
-        return AmazonManifestReader.Read(bytes);
+        return AmazonManifestReader.Read(bytes, VerifyManifestSignature);
     }
 
     private Task<JsonNode> SendAsync(string url, string target, AmazonCredentials credentials, JsonNode body, string what, CancellationToken cancellationToken)

@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
@@ -10,6 +14,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\LANCommander.Amazon\LANCommander.Amazon.csproj" />
     <ProjectReference Include="..\..\src\LANCommander.Amazon.Packaging\LANCommander.Amazon.Packaging.csproj" />
+    <ProjectReference Include="..\..\src\LANCommander.Plugins.Amazon\LANCommander.Plugins.Amazon.csproj" />
+    <PackageReference Include="LANCommander.Server.Plugins" />
+    <PackageReference Include="LANCommander.Server.UI" />
     <!-- The host provides the SDK to the plugin; the tests need it themselves (and its PowerShell). -->
     <PackageReference Include="LANCommander.SDK" />
   </ItemGroup>

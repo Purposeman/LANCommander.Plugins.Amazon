@@ -1,0 +1,101 @@
+@* The plugin's header: its name, the linked accounts, and a tab for each of its pages *@
+@implements IDisposable
+@inject AmazonAccountStore Accounts
+@inject AmazonImportJobService Jobs
+@inject AmazonLibraryCache LibraryCache
+
+<AmazonStyles />
+
+<header class="amz-header">
+    <div class="amz-header-top">
+        <span class="amz-plugin-mark" aria-hidden="true">AG</span>
+        <div class="amz-header-heading">
+            <div class="amz-header-breadcrumb">Plugins / <b>Amazon Games</b></div>
+            <h1 class="amz-header-title">Amazon Games</h1>
+        </div>
+        @if (_accounts.Count > 0)
+        {
+            <a class="amz-header-accounts" href="@AmazonRoutes.Accounts">
+                <AvatarGroup Overflow="@Math.Max(0, _accounts.Count - MaxAvatars)">
+                    @foreach (var account in _accounts.Take(MaxAvatars))
+                    {
+                        <Avatar Name="@account.Name" ColorKey="@account.UserId" Small />
+                    }
+                </AvatarGroup>
+                <span class="amz-caption">@(_accounts.Count == 1 ? "1 account linked" : $"{_accounts.Count} accounts linked")</span>
+            </a>
+        }
+    </div>
+
+    <nav class="amz-tabs" aria-label="Amazon Games sections">
+        @foreach (var (href, label, icon) in Sections)
+        {
+            <a class="@(href == Current ? "amz-tab is-active" : "amz-tab")" href="@href" aria-current="@(href == Current ? "page" : null)">
+                <Icon Type="icon" />
+                @label
+                @if (href == AmazonRoutes.Library && _owned is { } owned)
+                {
+                    <Badge Count="owned" Neutral />
+                }
+                else if (href == AmazonRoutes.Imports && _active > 0)
+                {
+                    <Badge Count="_active" title="@(_active == 1 ? "1 import waiting or running" : $"{_active} imports waiting or running")" />
+                }
+                else if (href == AmazonRoutes.Accounts && _accounts.Any(account => account.NeedsReauthentication))
+                {
+                    <Badge Warning aria-label="An account has to be linked again" title="An account has to be linked again" />
+                }
+            </a>
+        }
+    </nav>
+</header>
+
+@code {
+    /// <summary>The route of the page this sits on.</summary>
+    [Parameter, EditorRequired] public string Current { get; set; } = AmazonRoutes.Library;
+
+    const int MaxAvatars = 4;
+
+    static readonly (string Href, string Label, IconType Icon)[] Sections =
+    [
+        (AmazonRoutes.Library, "Library", IconType.Storefront),
+        (AmazonRoutes.Imports, "Imports", IconType.ListChecks),
+        (AmazonRoutes.Accounts, "Accounts", IconType.UserCircle),
+        (AmazonRoutes.Settings, "Settings", IconType.Gear),
+    ];
+
+    IReadOnlyList<AmazonAccount> _accounts = [];
+    int? _owned;
+    int _active;
+
+    protected override void OnInitialized()
+    {
+        Read();
+
+        Accounts.Changed += OnChanged;
+        Jobs.Changed += OnChanged;
+        LibraryCache.Changed += OnChanged;
+    }
+
+    void Read()
+    {
+        _accounts = Accounts.GetAll();
+        _owned = LibraryCache.DistinctCount();
+        _active = Jobs.Jobs.Count(job => job.Stage.IsActive());
+    }
+
+    void OnChanged()
+        => InvokeAsync(() =>
+        {
+            Read();
+
+            StateHasChanged();
+        });
+
+    public void Dispose()
+    {
+        Accounts.Changed -= OnChanged;
+        Jobs.Changed -= OnChanged;
+        LibraryCache.Changed -= OnChanged;
+    }
+}

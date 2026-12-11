@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AmazonProbe", "tools\Amazon
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LANCommander.Amazon.Packaging", "src\LANCommander.Amazon.Packaging\LANCommander.Amazon.Packaging.csproj", "{FE1C3EC2-88F3-4CDF-80B7-271671B6FCD3}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LANCommander.Plugins.Amazon", "src\LANCommander.Plugins.Amazon\LANCommander.Plugins.Amazon.csproj", "{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -75,6 +77,18 @@ Global
 		{FE1C3EC2-88F3-4CDF-80B7-271671B6FCD3}.Release|x64.Build.0 = Release|Any CPU
 		{FE1C3EC2-88F3-4CDF-80B7-271671B6FCD3}.Release|x86.ActiveCfg = Release|Any CPU
 		{FE1C3EC2-88F3-4CDF-80B7-271671B6FCD3}.Release|x86.Build.0 = Release|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Debug|x64.Build.0 = Debug|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Debug|x86.Build.0 = Debug|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Release|x64.ActiveCfg = Release|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Release|x64.Build.0 = Release|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Release|x86.ActiveCfg = Release|Any CPU
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -84,5 +98,6 @@ Global
 		{7FEC70B3-0B35-409A-ADC7-1F11AA9EA8F3} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{28114CB5-D9C0-47B9-9176-DFB08E8F8C7A} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{FE1C3EC2-88F3-4CDF-80B7-271671B6FCD3} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{BEE692F0-4706-4270-BE7A-1AFD3D6E7110} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

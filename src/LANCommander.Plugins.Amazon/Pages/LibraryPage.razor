@@ -1,0 +1,472 @@
+@page "/Plugins/Amazon"
+@implements IDisposable
+@inject AmazonAccountStore Accounts
+@inject AmazonLibraryService Library
+@inject AmazonLibraryCache LibraryCache
+@inject AmazonImportJobService Jobs
+@inject AmazonImportMapStore Imported
+@inject AmazonSettingsStore Settings
+@inject IStorageLocationProvider StorageLocations
+@inject NotificationService Notifications
+
+<AmazonHeader Current="@AmazonRoutes.Library" />
+
+<PageContent>
+    @if (_accounts.Count == 0)
+    {
+        <Empty Title="No Amazon accounts linked" Description="Link an Amazon account to see the games it owns." Icon="IconType.Storefront">
+            <Button Primary Href="@AmazonRoutes.Accounts" Icon="IconType.SignIn">Link an account</Button>
+        </Empty>
+    }
+    else
+    {
+        <div class="amz-stack amz-library">
+            @foreach (var account in _accounts.Where(account => account.NeedsReauthentication))
+            {
+                <Alert Warning Title="@($"{account.Name} has to be linked again")">
+                    <ChildContent>
+                        Amazon stopped accepting this account's sign-in, so its games are missing here. Imports queued from it will fail until it is linked again.
+                    </ChildContent>
+                    <Action><a href="@AmazonRoutes.Accounts">Link again</a></Action>
+                </Alert>
+            }
+
+            @foreach (var problem in _problems)
+            {
+                <Alert Warning>@problem</Alert>
+            }
+
+            <div class="amz-stats">
+                <Card>
+                    <Statistic Title="Owned on Amazon" Value="@_games.Count.ToString("N0")"
+                               Delta="@(_readableAccounts switch { 0 => null, 1 => "on 1 account", _ => $"across {_readableAccounts} accounts" })" />
+                </Card>
+                <Card>
+                    <Statistic Title="Imported" Value="@_importedCount.ToString("N0")" Delta="in LANCommander"
+                               Usage="@(_games.Count == 0 ? 0 : 100.0 * _importedCount / _games.Count)" />
+                </Card>
+                <Card>
+                    <Statistic Title="Updates on Amazon" Delta="newer versions">
+                        <span class="@(_counts[Filter.Updates] > 0 ? "amz-warning-text" : null)">@_counts[Filter.Updates].ToString("N0")</span>
+                    </Statistic>
+                </Card>
+                <Card>
+                    <div class="lc-statistic">
+                        <div class="lc-statistic-title">Importing</div>
+                        <div class="lc-statistic-row">
+                            <span class="lc-statistic-value">@_activeCount.ToString("N0")</span>
+                            <a class="lc-statistic-delta" href="@AmazonRoutes.Imports">View imports</a>
+                        </div>
+                    </div>
+                </Card>
+            </div>
+
+            <section class="amz-section" aria-label="Games">
+                <Table TItem="AmazonOwnedGame"
+                       Items="_rows"
+                       Key="game => game.ProductId"
+                       Selectable
+                       Values="_selected"
+                       ValuesChanged="SelectionChanged"
+                       RowSelectable="CanImport"
+                       Searchable
+                       SearchText="game => game.Title"
+                       SearchPlaceholder="Search games"
+                       TotalChanged="total => _shown = total"
+                       PageSize="50"
+                       EmptyText="@(_loading ? "Reading the library from Amazon" : "No games here")"
+                       SettingsKey="plugin-amz-library">
+                    <LeftToolbar>
+                        <div class="amz-segmented" role="group" aria-label="Show">
+                            @foreach (var (filter, label) in Filters)
+                            {
+                                <button type="button" class="@(_filter == filter ? "amz-seg is-active" : "amz-seg")" aria-pressed="@(_filter == filter ? "true" : "false")" @onclick="() => FilterBy(filter)">
+                                    @label<span class="amz-seg-count">@_counts[filter].ToString("N0")</span>
+                                </button>
+                            }
+                        </div>
+                    </LeftToolbar>
+                    <RightToolbar>
+                        @if (_accounts.Count > 1)
+                        {
+                            <Select TValue="Guid" Items="_accountItems" Value="_accountId" ValueChanged="AccountChangedAsync" Small aria-label="Account" Style="width: 170px" />
+                        }
+                        <Button Small Icon="IconType.ArrowClockwise" OnClick="() => LoadAsync(refresh: true)" Loading="_loading">Refresh</Button>
+                    </RightToolbar>
+                    <Columns>
+                        <TemplateColumn TItem="AmazonOwnedGame" Title="Game">
+                            <div class="amz-title-cell">
+                                <AmazonCover Src="@context.ImageUrl" Key="@context.ProductId" />
+                                <div>
+                                    <div class="amz-title">@context.Title</div>
+                                    <div class="amz-meta">@Meta(context)</div>
+                                </div>
+                            </div>
+                        </TemplateColumn>
+                        <TemplateColumn TItem="AmazonOwnedGame" Title="Developer" Width="200px">
+                            <span class="amz-meta">@context.Developer</span>
+                        </TemplateColumn>
+                        <TemplateColumn TItem="AmazonOwnedGame" Title="Released" Width="90px">
+                            <span class="amz-mono">@context.ReleaseYear</span>
+                        </TemplateColumn>
+                        <TemplateColumn TItem="AmazonOwnedGame" Title="Status" Width="190px">
+                            @switch (StateOf(context))
+                            {
+                                case RowState.Importing when ActiveJob(context.ProductId) is { } job:
+                                    <Tag Primary>@AmazonFormat.StageLabel(job.Stage)@(job.Progress is { } progress ? $" {progress * 100:0}%" : "")</Tag>
+                                    @if (job.Progress is { } fraction)
+                                    {
+                                        <div class="amz-progress" style="margin-top: 7px; width: 150px"><i style="width: @((fraction * 100).ToString("0.#", CultureInfo.InvariantCulture))%"></i></div>
+                                    }
+                                    break;
+                                case RowState.Queued:
+                                    <Tag>Queued</Tag>
+                                    break;
+                                case RowState.Imported:
+                                    <Tag Success>Imported</Tag>
+                                    break;
+                                case RowState.Update:
+                                    <Tag Warning>Update available</Tag>
+                                    break;
+                                default:
+                                    <span class="amz-meta">Not imported</span>
+                                    break;
+                            }
+                        </TemplateColumn>
+                        <TemplateColumn TItem="AmazonOwnedGame" Title="Actions" HideTitle Width="120px">
+                            <div class="amz-row-actions">
+                                @switch (StateOf(context))
+                                {
+                                    case RowState.Imported when _imported.GetValueOrDefault(context.ProductId) is { } record:
+                                        <Button ExtraSmall Text Href="@($"/Games/{record.GameId}")">Open game</Button>
+                                        break;
+                                    case RowState.Update:
+                                        <Button ExtraSmall OnClick="() => Import([context])">Update</Button>
+                                        break;
+                                    case RowState.New:
+                                        <Button ExtraSmall OnClick="() => Import([context])">Import</Button>
+                                        break;
+                                    case RowState.Importing or RowState.Queued:
+                                        <Button ExtraSmall Text Href="@AmazonRoutes.Imports">View</Button>
+                                        break;
+                                }
+                            </div>
+                        </TemplateColumn>
+                    </Columns>
+                </Table>
+
+                <div class="amz-table-foot">
+                    <span class="amz-caption">
+                        Showing @_shown.ToString("N0") of @_games.Count.ToString("N0")
+                        @if (ReadOn() is { } readOn)
+                        {
+                            <text> · Library read from Amazon @AmazonFormat.Ago(readOn)</text>
+                        }
+                    </span>
+                    <span class="amz-caption">Games Amazon hands out as keys for other stores (GOG, Epic) aren't listed here.</span>
+                </div>
+            </section>
+
+            @if (_selected.Count > 0)
+            {
+                var updates = _selected.Count(game => _imported.ContainsKey(game.ProductId));
+
+                <div class="amz-selectbar" role="region" aria-label="Import selected games">
+                    <div class="amz-selectbar-count">
+                        <Badge Count="_selected.Count" />
+                        <span>@(_selected.Count == 1 ? "game selected" : "games selected")</span>
+                    </div>
+                    <span class="amz-selectbar-divider" aria-hidden="true"></span>
+                    @if (_storageItems.Count > 0)
+                    {
+                        <label class="amz-field-inline">
+                            Store in
+                            <Select TValue="Guid" Items="_storageItems" @bind-Value="_storageLocationId" Small Style="width: 250px" />
+                        </label>
+                    }
+                    @if (updates > 0)
+                    {
+                        <span class="amz-caption amz-secondary">
+                            @(updates == 1 ? "1 is already imported and will be updated in place" : $"{updates} are already imported and will be updated in place")
+                        </span>
+                    }
+                    <div class="amz-spacer"></div>
+                    <Button Small Text OnClick="ClearSelection">Clear</Button>
+                    <Button Small Primary Icon="IconType.DownloadSimple" OnClick="() => Import(_selected.ToList())">
+                        @(_selected.Count == 1 ? "Import 1 game" : $"Import {_selected.Count} games")
+                    </Button>
+                </div>
+            }
+        </div>
+    }
+</PageContent>
+
+@code {
+    enum Filter { All, NotImported, Updates, Imported, Importing }
+
+    enum RowState { New, Update, Imported, Importing, Queued }
+
+    static readonly (Filter Filter, string Label)[] Filters =
+    [
+        (Filter.All, "All"),
+        (Filter.NotImported, "Not imported"),
+        (Filter.Updates, "Updates"),
+        (Filter.Imported, "Imported"),
+        (Filter.Importing, "Importing"),
+    ];
+
+    IReadOnlyList<AmazonAccount> _accounts = [];
+    IReadOnlyList<AmazonOwnedGame> _games = [];
+    IReadOnlyList<AmazonOwnedGame> _rows = [];
+    IReadOnlyList<string> _problems = [];
+    IList<AmazonOwnedGame> _selected = new List<AmazonOwnedGame>();
+    IReadOnlyDictionary<string, AmazonImportRecord> _imported = new Dictionary<string, AmazonImportRecord>();
+    IReadOnlyList<AmazonImportJobSnapshot> _jobs = [];
+    Dictionary<Filter, int> _counts = Enum.GetValues<Filter>().ToDictionary(filter => filter, _ => 0);
+
+    List<SelectItem<Guid>> _accountItems = [];
+    List<SelectItem<Guid>> _storageItems = [];
+
+    Filter _filter = Filter.All;
+    Guid _accountId = Guid.Empty;
+    Guid _storageLocationId = Guid.Empty;
+    int _shown;
+    int _importedCount;
+    int _activeCount;
+    int _readableAccounts;
+    bool _loading;
+    CancellationTokenSource _cancellation = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Jobs.Changed += OnStateChanged;
+        Imported.Changed += OnStateChanged;
+        Accounts.Changed += OnAccountsChanged;
+
+        var settings = Settings.Current;
+
+        _imported = Imported.GetAll();
+        _jobs = Jobs.Jobs;
+        ReadAccounts();
+
+        try
+        {
+            var locations = await StorageLocations.GetAsync(StorageLocationType.Archive);
+
+            _storageItems = locations.Select(location => new SelectItem<Guid>(location.Id, location.Default ? $"{location.Path} (default)" : location.Path)).ToList();
+            _storageLocationId = locations.FirstOrDefault(location => location.Id == settings.DefaultStorageLocationId)?.Id
+                                 ?? locations.FirstOrDefault(location => location.Default)?.Id
+                                 ?? locations.FirstOrDefault()?.Id
+                                 ?? Guid.Empty;
+        }
+        catch (Exception exception)
+        {
+            Notifications.Error(exception, "Could not read the storage locations");
+        }
+
+        if (_accounts.Count > 0)
+            await LoadAsync(refresh: false);
+    }
+
+    void ReadAccounts()
+    {
+        _accounts = Accounts.GetAll();
+        _accountItems = [new SelectItem<Guid>(Guid.Empty, "All accounts"), .. _accounts.Select(account => new SelectItem<Guid>(account.Id, account.Name))];
+
+        if (_accountId != Guid.Empty && _accounts.All(account => account.Id != _accountId))
+            _accountId = Guid.Empty;
+    }
+
+    async Task AccountChangedAsync(Guid accountId)
+    {
+        _accountId = accountId;
+        _selected = new List<AmazonOwnedGame>();
+
+        await LoadAsync(refresh: false);
+    }
+
+    async Task LoadAsync(bool refresh)
+    {
+        _loading = true;
+
+        try
+        {
+            (_games, _problems) = await Library.GetOwnedGamesAsync(_accountId == Guid.Empty ? null : _accountId, refresh, _cancellation.Token);
+
+            // Account problems that the sign-in alerts already explain are not repeated
+            _problems = _problems.Where(problem => !_accounts.Any(account => account.NeedsReauthentication && problem.StartsWith(account.Name, StringComparison.Ordinal))).ToList();
+            _readableAccounts = _accounts.Count(account => !account.NeedsReauthentication && (_accountId == Guid.Empty || account.Id == _accountId));
+            _selected = _selected.Where(selected => _games.Any(game => game.ProductId == selected.ProductId)).ToList();
+
+            Rebuild();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            Notifications.Error(exception, "Could not read the Amazon library");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    /// <summary>Works out the counts and the rows the current filter shows.</summary>
+    void Rebuild()
+    {
+        var states = _games.Select(game => (Game: game, State: StateOf(game))).ToList();
+
+        foreach (var filter in Enum.GetValues<Filter>())
+            _counts[filter] = states.Count(row => Matches(filter, row.State));
+
+        _importedCount = _counts[Filter.Imported];
+        _activeCount = _jobs.Count(job => job.Stage.IsActive());
+
+        var rows = states.Where(row => Matches(_filter, row.State)).Select(row => row.Game).ToList();
+
+        // The table reloads whenever it is handed a new list, so it keeps the old one if nothing moved
+        if (!rows.SequenceEqual(_rows))
+            _rows = rows;
+
+        // Games that can no longer be imported drop out of the selection
+        if (_selected.Any(game => !CanImport(game)))
+            _selected = _selected.Where(CanImport).ToList();
+    }
+
+    static bool Matches(Filter filter, RowState state) => filter switch
+    {
+        Filter.NotImported => state is RowState.New,
+        Filter.Updates => state is RowState.Update,
+        Filter.Imported => state is RowState.Imported or RowState.Update,
+        Filter.Importing => state is RowState.Importing or RowState.Queued,
+        _ => true,
+    };
+
+    void FilterBy(Filter filter)
+    {
+        _filter = filter;
+
+        Rebuild();
+    }
+
+    RowState StateOf(AmazonOwnedGame game)
+    {
+        if (ActiveJob(game.ProductId) is { } job)
+            return job.Stage == AmazonImportStage.Queued ? RowState.Queued : RowState.Importing;
+
+        if (_imported.GetValueOrDefault(game.ProductId) is not { } record)
+            return RowState.New;
+
+        return game.LiveVersionId is { Length: > 0 } live
+               && record.Version is { Length: > 0 } imported
+               && !string.Equals(live, imported, StringComparison.OrdinalIgnoreCase)
+            ? RowState.Update
+            : RowState.Imported;
+    }
+
+    void SelectionChanged(IList<AmazonOwnedGame> selected) => _selected = selected;
+
+    void ClearSelection() => _selected = new List<AmazonOwnedGame>();
+
+    void Import(IReadOnlyList<AmazonOwnedGame> games)
+    {
+        var queued = 0;
+        var skipped = new List<string>();
+
+        foreach (var game in games)
+        {
+            try
+            {
+                Jobs.Enqueue(new AmazonImportRequest(
+                    game.AccountId,
+                    game.ProductId,
+                    game.EntitlementId,
+                    game.Title,
+                    _storageLocationId == Guid.Empty ? null : _storageLocationId));
+
+                queued++;
+            }
+            catch (InvalidOperationException)
+            {
+                skipped.Add(game.Title);
+            }
+        }
+
+        _selected = _selected.Where(game => !games.Contains(game)).ToList();
+
+        if (queued > 0)
+            Notifications.Success(
+                queued == 1 ? $"Queued {games[0].Title} for import" : $"Queued {queued} games for import",
+                action: new NotificationAction("View imports", AmazonRoutes.Imports));
+
+        if (skipped.Count > 0)
+            Notifications.Warning("Already importing", string.Join(", ", skipped));
+    }
+
+    bool CanImport(AmazonOwnedGame game) => ActiveJob(game.ProductId) is null;
+
+    AmazonImportJobSnapshot? ActiveJob(string productId)
+        => _jobs.FirstOrDefault(job => job.ProductId == productId && job.Stage.IsActive());
+
+    string Meta(AmazonOwnedGame game)
+    {
+        var parts = new List<string>();
+
+        if (game.SteamAppId is { } steam)
+            parts.Add($"Steam {steam}");
+
+        if (_accounts.Count > 1 && _accounts.FirstOrDefault(account => account.Id == game.AccountId) is { } owner)
+            parts.Add(owner.Name);
+
+        return string.Join(" · ", parts);
+    }
+
+    DateTimeOffset? ReadOn()
+        => _accounts
+            .Where(account => _accountId == Guid.Empty || account.Id == _accountId)
+            .Select(account => LibraryCache.ReadOn(account.Id))
+            .OfType<DateTimeOffset>()
+            .DefaultIfEmpty()
+            .Min() is { } readOn && readOn != default ? readOn : null;
+
+    void OnStateChanged()
+        => InvokeAsync(() =>
+        {
+            _jobs = Jobs.Jobs;
+            _imported = Imported.GetAll();
+
+            Rebuild();
+            StateHasChanged();
+        });
+
+    void OnAccountsChanged()
+        => InvokeAsync(async () =>
+        {
+            // Tokens are refreshed as games are read, which changes the store but not what it lists
+            var before = AccountsSignature();
+
+            ReadAccounts();
+
+            if (AccountsSignature() == before)
+                return;
+
+            if (_accounts.Count > 0)
+                await LoadAsync(refresh: false);
+
+            StateHasChanged();
+        });
+
+    string AccountsSignature() => string.Join(",", _accounts.Select(account => $"{account.Id}:{account.NeedsReauthentication}"));
+
+    public void Dispose()
+    {
+        Jobs.Changed -= OnStateChanged;
+        Imported.Changed -= OnStateChanged;
+        Accounts.Changed -= OnAccountsChanged;
+
+        _cancellation.Cancel();
+        _cancellation.Dispose();
+    }
+}

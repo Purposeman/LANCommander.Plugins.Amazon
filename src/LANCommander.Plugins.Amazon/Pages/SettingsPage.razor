@@ -1,0 +1,183 @@
+@page "/Plugins/Amazon/Settings"
+@inject AmazonSettingsStore Store
+@inject IStorageLocationProvider StorageLocations
+@inject IRedistributableProvider Redistributables
+@inject NotificationService Notifications
+
+<AmazonHeader Current="@AmazonRoutes.Settings" />
+
+<PageContent>
+    <Form Model="_model" OnSubmit="Save" Loading="_saving">
+        <div class="amz-settings">
+            <Card Panel Title="Packages">
+                <div class="amz-settings-row">
+                    <div>
+                        <span class="amz-settings-label">Runtime Pack</span>
+                        <div class="amz-settings-help">
+                            The redistributable that installs DirectX, Visual C++, .NET, OpenAL, PhysX and XNA on Windows. It is linked to every
+                            imported game, and the games' own copies of those installers are left out of their packages. Proton has them built in on
+                            Linux, except OpenAL, which a game's own installer still sets up in its prefix. With none chosen, games run their own
+                            installers on Windows, as administrator.
+                        </div>
+                    </div>
+                    <div class="amz-settings-control">
+                        <Select TValue="Guid" Items="_runtimePackItems" @bind-Value="_model.RuntimePackId" Searchable aria-label="Runtime Pack" />
+                    </div>
+                </div>
+                <div class="amz-settings-row">
+                    <div>
+                        <span class="amz-settings-label">Other redistributables</span>
+                        <div class="amz-settings-help">Also linked to every game an import adds or updates, such as umu-launcher for Linux.</div>
+                    </div>
+                    <div class="amz-settings-control">
+                        <Select TValue="Guid" Items="_redistributableItems" Multiple Searchable @bind-Values="_model.Redistributables" Placeholder="None" aria-label="Other redistributables" />
+                    </div>
+                </div>
+                <div class="amz-settings-row">
+                    <div>
+                        <span class="amz-settings-label">Storage location</span>
+                        <div class="amz-settings-help">Where the archives imports add are written.</div>
+                    </div>
+                    <div class="amz-settings-control">
+                        <Select TValue="Guid" Items="_storageItems" @bind-Value="_model.DefaultStorageLocationId" aria-label="Storage location" />
+                    </div>
+                </div>
+            </Card>
+
+            <Card Panel Title="Imports">
+                <div class="amz-settings-row">
+                    <div>
+                        <label class="amz-settings-label" for="amz-work">Work directory</label>
+                        <div class="amz-settings-help">Downloads and packages are kept here while an import runs. Each import needs room for the game's files and the package at once.</div>
+                    </div>
+                    <div class="amz-settings-control">
+                        <TextInput id="amz-work" @bind-Value="_model.WorkDirectory" Placeholder="@Store.WorkDirectory" Style="font-family: var(--lc-font-mono); font-size: 12px" />
+                        <div class="amz-caption">Empty uses <span class="amz-mono-inline">@Store.WorkDirectory</span></div>
+                    </div>
+                </div>
+                <div class="amz-settings-row">
+                    <div>
+                        <label class="amz-settings-label" for="amz-concurrency">Imports at once</label>
+                        <div class="amz-settings-help">How many imports run side by side. The rest wait in the queue. Takes effect when the server restarts.</div>
+                    </div>
+                    <div class="amz-settings-control">
+                        <NumberInput TValue="int" id="amz-concurrency" @bind-Value="_model.MaxConcurrentImports" Min="1" Max="8" Style="width: 120px" />
+                    </div>
+                </div>
+                <div class="amz-settings-row">
+                    <div>
+                        <label class="amz-settings-label" for="amz-parallel">Files downloaded at once</label>
+                        <div class="amz-settings-help">Within one import. Amazon's CDN serves each file on its own, so several at once fill the line better.</div>
+                    </div>
+                    <div class="amz-settings-control">
+                        <NumberInput TValue="int" id="amz-parallel" @bind-Value="_model.DownloadParallelism" Min="1" Max="16" Style="width: 120px" />
+                    </div>
+                </div>
+                <div class="amz-settings-row">
+                    <div>
+                        <span class="amz-settings-label">Keep work files</span>
+                        <div class="amz-settings-help">Leave each import's downloaded files and package in the work directory afterwards, for troubleshooting.</div>
+                    </div>
+                    <div class="amz-settings-control">
+                        <Switch @bind-Value="_model.KeepWorkFiles" aria-label="Keep work files" />
+                    </div>
+                </div>
+            </Card>
+
+            <div class="amz-settings-actions">
+                <Button Primary Submit Loading="_saving">Save</Button>
+                <span class="amz-caption">Changes apply to imports queued after saving.</span>
+            </div>
+        </div>
+    </Form>
+</PageContent>
+
+@code {
+    readonly SettingsModel _model = new();
+    List<SelectItem<Guid>> _storageItems = [new(Guid.Empty, "The server's default")];
+    List<SelectItem<Guid>> _runtimePackItems = [new(Guid.Empty, "None")];
+    List<SelectItem<Guid>> _redistributableItems = [];
+    bool _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var current = Store.Current;
+
+        _model.WorkDirectory = current.WorkDirectory;
+        _model.MaxConcurrentImports = current.MaxConcurrentImports;
+        _model.DownloadParallelism = current.DownloadParallelism;
+        _model.DefaultStorageLocationId = current.DefaultStorageLocationId ?? Guid.Empty;
+        _model.KeepWorkFiles = current.KeepWorkFiles;
+        _model.RuntimePackId = current.RuntimePackId ?? Guid.Empty;
+        _model.Redistributables = current.Redistributables;
+
+        try
+        {
+            var locations = await StorageLocations.GetAsync(StorageLocationType.Archive);
+
+            _storageItems = [.. _storageItems, .. locations.Select(location => new SelectItem<Guid>(location.Id, location.Path))];
+        }
+        catch (Exception exception)
+        {
+            Notifications.Error(exception, "Could not read the storage locations");
+        }
+
+        try
+        {
+            var redistributables = await Redistributables.GetAsync();
+
+            _runtimePackItems = [.. _runtimePackItems, .. redistributables.Select(redistributable => new SelectItem<Guid>(redistributable.Id, redistributable.Name))];
+            _redistributableItems = redistributables.Select(redistributable => new SelectItem<Guid>(redistributable.Id, redistributable.Name)).ToList();
+
+            // Drop any chosen before that the server no longer has, so they are not saved back
+            if (redistributables.All(redistributable => redistributable.Id != _model.RuntimePackId))
+                _model.RuntimePackId = Guid.Empty;
+
+            _model.Redistributables = _model.Redistributables.Where(id => redistributables.Any(redistributable => redistributable.Id == id)).ToList();
+        }
+        catch (Exception exception)
+        {
+            Notifications.Error(exception, "Could not read the redistributables");
+        }
+    }
+
+    void Save()
+    {
+        _saving = true;
+
+        try
+        {
+            Store.Save(new AmazonPluginSettings
+            {
+                WorkDirectory = _model.WorkDirectory,
+                MaxConcurrentImports = _model.MaxConcurrentImports,
+                DownloadParallelism = _model.DownloadParallelism,
+                DefaultStorageLocationId = _model.DefaultStorageLocationId == Guid.Empty ? null : _model.DefaultStorageLocationId,
+                KeepWorkFiles = _model.KeepWorkFiles,
+                RuntimePackId = _model.RuntimePackId == Guid.Empty ? null : _model.RuntimePackId,
+                Redistributables = _model.Redistributables.ToList(),
+            });
+
+            Notifications.Success("Amazon Games settings saved");
+        }
+        catch (Exception exception)
+        {
+            Notifications.Error(exception, "Could not save the Amazon Games settings");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    sealed class SettingsModel
+    {
+        public string? WorkDirectory { get; set; }
+        public int MaxConcurrentImports { get; set; } = 1;
+        public int DownloadParallelism { get; set; } = 6;
+        public Guid DefaultStorageLocationId { get; set; }
+        public bool KeepWorkFiles { get; set; }
+        public Guid RuntimePackId { get; set; }
+        public IEnumerable<Guid> Redistributables { get; set; } = [];
+    }
+}
