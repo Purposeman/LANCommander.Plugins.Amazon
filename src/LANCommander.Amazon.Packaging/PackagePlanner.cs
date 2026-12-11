@@ -16,10 +16,20 @@ public static partial class PackagePlanner
     public static IReadOnlyList<ManifestFile> FilesToRead(PackageInput input) =>
         input.Fuel.PostInstall
             .Where(step => BatchPattern().IsMatch(step.Command))
-            .Select(step => input.Manifest.Files.FirstOrDefault(file => string.Equals(file.Path, step.Command, StringComparison.OrdinalIgnoreCase)))
+            .Select(step => Find(input, step.Command))
             .OfType<ManifestFile>()
             .Where(file => file.Size <= 1024 * 1024)
             .ToList();
+
+    /// <summary>
+    /// The program fuel.json starts, when it is small enough to fetch first and look into (for .NET).
+    /// Large ones are native game executables anyway.
+    /// </summary>
+    public static ManifestFile? MainExecutableToRead(PackageInput input) =>
+        input.Fuel.Main is { } main && Find(input, main.Command) is { Size: <= 8 * 1024 * 1024 } file ? file : null;
+
+    private static ManifestFile? Find(PackageInput input, string path) =>
+        input.Manifest.Files.FirstOrDefault(file => string.Equals(file.Path, path, StringComparison.OrdinalIgnoreCase));
 
     public static PackagePlan Plan(PackageInput input, PackageOptions? options = null)
     {
@@ -131,10 +141,15 @@ public static partial class PackagePlanner
         if (!options.RuntimePackLinked && steps.Any(step => step.IsCommonRuntime || step.Kind == DependencyKind.OpenAL))
             warnings.Add("No Runtime Pack is linked, so the game's own runtime installers run on Windows, as administrator.");
 
+        var dotNet = input.MainExecutable is { } executable ? DotNetDetector.RuntimeVersion(executable) : null;
+
+        if (DotNetDetector.NeedsFramework35(dotNet) && !options.RuntimePackLinked)
+            warnings.Add($"{main.Command} is a .NET program for runtime {dotNet}. Windows needs .NET Framework 3.5 for it, and no Runtime Pack is linked to install it.");
+
         foreach (var conflict in merger.Conflicts)
             warnings.Add($"Folders that differ only in letter case were merged as \"{Join(conflict.Parent, conflict.Chosen)}\" ({string.Join(", ", conflict.Merged)}).");
 
-        var report = Report(input, main, steps, covered, everywhere, linuxOnly, windowsAdmin, items, excluded, merger.Conflicts, options);
+        var report = Report(input, main, dotNet, steps, covered, everywhere, linuxOnly, windowsAdmin, items, excluded, merger.Conflicts, options);
 
         return new PackagePlan(items, excluded, main, steps, scripts, warnings, merger.Conflicts, report);
     }
@@ -142,6 +157,7 @@ public static partial class PackagePlanner
     private static string Report(
         PackageInput input,
         LANCommander.Amazon.Fuel.FuelCommand main,
+        string? dotNet,
         IReadOnlyList<ClassifiedStep> steps,
         IReadOnlyList<ClassifiedStep> covered,
         IReadOnlyList<ClassifiedStep> everywhere,
@@ -159,6 +175,11 @@ public static partial class PackagePlanner
             .AppendLine($"Files: {items.Count} ({Size(items.Sum(item => item.File.Size))}).")
             .AppendLine($"Starts: {main.Command}{(main.Args.Count > 0 ? " " + string.Join(' ', main.Args) : "")}" +
                         $"{(main.WorkingSubdirOverride is { } dir ? $" in {dir}" : "")}");
+
+        if (dotNet is { Length: > 0 })
+            text.AppendLine(DotNetDetector.NeedsFramework35(dotNet)
+                ? $".NET: {main.Command} is built for runtime {dotNet}, so Windows needs .NET Framework 3.5 (the Runtime Pack installs it; Wine Mono covers Linux)."
+                : $".NET: {main.Command} is built for runtime {dotNet}.");
 
         if (input.Fuel.Registry.Count > 0)
             text.AppendLine($"Registry: {input.Fuel.Registry.Sum(entry => entry.Values.Count)} values, written by the Before Start script on both platforms.");

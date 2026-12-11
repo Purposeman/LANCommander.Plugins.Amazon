@@ -329,3 +329,69 @@ public class ManifestAndLcxTests : IDisposable
         Assert.Equal(result.Game.Id, manifest.Id);
     }
 }
+
+public class DotNetDetectorTests
+{
+    private static byte[] ManagedAssembly() => File.ReadAllBytes(typeof(DotNetDetector).Assembly.Location);
+
+    [Fact]
+    public void Reads_the_runtime_of_a_managed_assembly()
+    {
+        Assert.Equal("v4.0.30319", DotNetDetector.RuntimeVersion(ManagedAssembly()));
+        Assert.False(DotNetDetector.NeedsFramework35("v4.0.30319"));
+    }
+
+    [Fact]
+    public void Recognises_a_dotnet_2_program()
+    {
+        // The same assembly with its metadata version string changed, as a .NET 2.0–3.5 build has it.
+        var bytes = ManagedAssembly();
+        var at = bytes.AsSpan().IndexOf("v4.0.30319"u8);
+        "v2.0.50727"u8.CopyTo(bytes.AsSpan(at));
+
+        Assert.Equal("v2.0.50727", DotNetDetector.RuntimeVersion(bytes));
+        Assert.True(DotNetDetector.NeedsFramework35("v2.0.50727"));
+    }
+
+    [Fact]
+    public void Native_and_non_pe_files_are_not_dotnet()
+    {
+        // A bare PE32 header with no CLR directory.
+        var native = new byte[0x40 + 4 + 20 + 224];
+        native[0] = (byte)'M'; native[1] = (byte)'Z';
+        native[0x3C] = 0x40;
+        "PE\0\0"u8.CopyTo(native.AsSpan(0x40));
+        native[0x40 + 4 + 16] = 224;           // optional header size
+        native[0x40 + 24] = 0x0B; native[0x40 + 25] = 0x01;  // PE32
+
+        Assert.Null(DotNetDetector.RuntimeVersion(native));
+        Assert.Null(DotNetDetector.RuntimeVersion("#!/bin/sh"u8));
+        Assert.Null(DotNetDetector.RuntimeVersion(ManagedAssembly()[..300]));
+    }
+
+    [Fact]
+    public void A_dotnet_2_launcher_without_the_runtime_pack_gets_a_warning()
+    {
+        var bytes = ManagedAssembly();
+        "v2.0.50727"u8.CopyTo(bytes.AsSpan(bytes.AsSpan().IndexOf("v4.0.30319"u8)));
+        var input = Library.Escape() with { MainExecutable = bytes };
+
+        var without = PackagePlanner.Plan(input, new PackageOptions { RuntimePackLinked = false });
+        Assert.Contains(without.Warnings, warning => warning.Contains(".NET Framework 3.5"));
+
+        var with = PackagePlanner.Plan(input);
+        Assert.DoesNotContain(with.Warnings, warning => warning.Contains(".NET"));
+        Assert.Contains(".NET Framework 3.5", with.Report);
+    }
+
+    [Fact]
+    public void Picks_small_main_executables_to_read()
+    {
+        Assert.Equal("Monkey4Launcher.exe", PackagePlanner.MainExecutableToRead(Library.Escape())?.Path);
+
+        // Large game executables aren't fetched early.
+        var bigMain = Library.Input("Warhammer 40,000: Space Marine");
+        Assert.True(bigMain.Manifest.Files.Single(file => file.Path == bigMain.Fuel.Main!.Command).Size > 8 * 1024 * 1024);
+        Assert.Null(PackagePlanner.MainExecutableToRead(bigMain));
+    }
+}

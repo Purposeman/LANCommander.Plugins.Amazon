@@ -16,12 +16,14 @@ namespace LANCommander.Amazon.Packaging;
 /// Small game files already fetched, by normalized path – the batch files PostInstall runs, so they
 /// can be looked into. Missing ones are treated as unknown.
 /// </param>
+/// <param name="MainExecutable">The bytes of the program fuel.json starts, if fetched, to tell a .NET one.</param>
 public sealed record PackageInput(
     Entitlement Game,
     string VersionId,
     AmazonManifest Manifest,
     FuelConfig Fuel,
-    IReadOnlyDictionary<string, string> TextFiles);
+    IReadOnlyDictionary<string, string> TextFiles,
+    byte[]? MainExecutable = null);
 
 public sealed class PackageOptions
 {
@@ -31,6 +33,12 @@ public sealed class PackageOptions
     /// and their installers are left out of the archive where nothing else needs them.
     /// </summary>
     public bool RuntimePackLinked { get; init; } = true;
+
+    /// <summary>
+    /// The LANCommander game to write into, so that importing a game again (an update) replaces it
+    /// instead of adding a second one. Null for a new game.
+    /// </summary>
+    public Guid? GameId { get; init; }
 
     /// <summary>Recorded as the author of the package's records.</summary>
     public string Author { get; init; } = "LANCommander.Plugins.Amazon";

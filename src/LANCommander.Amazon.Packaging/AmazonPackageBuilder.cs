@@ -46,6 +46,9 @@ public static class AmazonPackageBuilder
 
         var game = GameManifestMapper.Map(input.Game, input.VersionId, plan, redistributables);
 
+        if (options.GameId is { } id && id != Guid.Empty)
+            game.Id = id;
+
         await LcxWriter.WriteAsync(outputPath, game, files, plan.Scripts, options.Author, progress, cancellationToken);
 
         return new PackageResult(outputPath, game, plan);
