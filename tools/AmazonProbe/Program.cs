@@ -30,6 +30,7 @@ try
         ["versions"] => await Versions(),
         ["info", var game] => await Info(game),
         ["download", var game, var folder] => await DownloadGame(game, folder),
+        ["survey", var folder] => await Survey(folder),
         ["logout"] => await Logout(),
         _ => Usage(),
     };
@@ -59,6 +60,7 @@ int Usage()
           versions               aktuell version för varje spel
           info <spel>            nedladdningsinfo, manifest och fuel.json (laddar bara ner fuel.json)
           download <spel> <mapp> ladda ner hela spelet
+          survey <mapp>          spara manifest + fuel.json för alla spel och en sammanfattning
           logout                 avregistrera enheten och glöm inloggningen
 
         <spel> = produkt-ID eller en del av titeln.
@@ -215,6 +217,96 @@ async Task<int> DownloadGame(string query, string folder)
     await new AmazonDownloader(http).DownloadAsync(download, items, folder, progress: progress);
 
     Console.WriteLine($"\nKlart på {(DateTime.UtcNow - started):hh\\:mm\\:ss}. Alla filer stämmer mot sina SHA-256.");
+    return 0;
+}
+
+async Task<int> Survey(string folder)
+{
+    var credentials = await Fresh();
+    var games = await api.GetEntitlementsAsync(credentials);
+    var root = Path.GetFullPath(folder);
+    Directory.CreateDirectory(Path.Combine(root, "manifests"));
+    Directory.CreateDirectory(Path.Combine(root, "fuel"));
+
+    var sdkPattern = new System.Text.RegularExpressions.Regex(@"fuel|amazongames|ags[_.]|twitch|gfwl|xlive|steam_api|uplay|eossdk|origin", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    var results = new List<object>();
+    var done = 0;
+
+    foreach (var game in games)
+    {
+        var name = game.Product.Title ?? game.Product.Id;
+        Console.Write($"\r{++done,3}/{games.Count} {name,-60}");
+
+        try
+        {
+            credentials = await Fresh();
+            var download = await api.GetGameDownloadAsync(credentials, game.Id);
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, download.ManifestUrl);
+            using var response = await http.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+            var raw = await response.Content.ReadAsByteArrayAsync();
+            var safe = string.Concat(game.Product.Id.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+            await File.WriteAllBytesAsync(Path.Combine(root, "manifests", $"{safe}.raw"), raw);
+
+            var manifest = LANCommander.Amazon.Manifests.AmazonManifestReader.Read(raw);
+            var fuelFile = manifest.Files.FirstOrDefault(file => file.Path.Equals(FuelReader.FileName, StringComparison.OrdinalIgnoreCase));
+            string? fuelError = null;
+            FuelConfig? fuel = null;
+
+            if (fuelFile is not null)
+            {
+                var temp = Directory.CreateTempSubdirectory("amazon-probe-").FullName;
+                try
+                {
+                    await new AmazonDownloader(http).DownloadAsync(download, [new DownloadItem(fuelFile, "fuel.json")], temp);
+                    var text = await File.ReadAllTextAsync(Path.Combine(temp, "fuel.json"));
+                    await File.WriteAllTextAsync(Path.Combine(root, "fuel", $"{safe}.json"), text);
+                    try { fuel = FuelReader.Parse(text); }
+                    catch (FormatException ex) { fuelError = ex.Message; }
+                }
+                finally
+                {
+                    Directory.Delete(temp, recursive: true);
+                }
+            }
+
+            var caseMerger = new LANCommander.Amazon.Paths.CaseMerger();
+            foreach (var file in manifest.Files) caseMerger.Merge(file.Path);
+
+            results.Add(new
+            {
+                title = name,
+                productId = game.Product.Id,
+                version = download.VersionId,
+                steamAppId = game.Product.Details?.SteamAppId,
+                files = manifest.Files.Count,
+                bytes = manifest.TotalSize,
+                packages = manifest.Packages,
+                hasFuel = fuelFile is not null,
+                fuelError,
+                main = fuel?.Main,
+                postInstall = fuel?.PostInstall,
+                registryEntries = fuel?.Registry.Count ?? 0,
+                unknownFuelFields = fuel?.UnknownFields,
+                exeFiles = manifest.Files.Where(file => file.Path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)).Select(file => file.Path).Take(15),
+                sdkLikeFiles = manifest.Files.Where(file => sdkPattern.IsMatch(Path.GetFileName(file.Path))).Select(file => file.Path).Take(15),
+                caseConflicts = caseMerger.Conflicts,
+                topFolders = manifest.Files.GroupBy(file => file.Path.Split('/')[0]).OrderByDescending(group => group.Sum(file => file.Size)).Take(6)
+                    .Select(group => new { name = group.Key, files = group.Count(), bytes = group.Sum(file => file.Size) }),
+            });
+        }
+        catch (Exception ex) when (ex is AmazonApiException or HttpRequestException or LANCommander.Amazon.Manifests.ManifestFormatException or IOException)
+        {
+            results.Add(new { title = name, productId = game.Product.Id, error = ex.Message });
+        }
+    }
+
+    await File.WriteAllTextAsync(Path.Combine(root, "survey.json"), JsonSerializer.Serialize(results, json));
+
+    var failed = results.Count(result => result.GetType().GetProperty("error") is not null);
+    Console.WriteLine($"\n\nKlart: {results.Count} spel, {failed} fel. Sparat i {root}");
+    Console.WriteLine($"Packa ihop:  tar czf survey.tgz -C {Path.GetDirectoryName(root)} {Path.GetFileName(root)}");
     return 0;
 }
 
