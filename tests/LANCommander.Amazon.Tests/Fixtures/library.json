@@ -1,0 +1,314 @@
+[
+ {
+  "__type": "com.amazon.animusdistributionservice#Entitlement",
+  "channelId": "53a65409-b735-437c-881d-ab662118fd8d",
+  "entitlementDateFromEpoch": "1652186096809",
+  "id": "04c056fb-924b-c6a8-e143-119f0e42b29b",
+  "lastModifiedDate": 1652186096.809,
+  "product": {
+   "asinVersion": 1,
+   "description": "I've sailed the seas from Trinidad to Tortuga and I've never seen anything like it! The engagement ring I gave Elaine has a terrible pirate curse on it. LeChuck is behind it, I'm sure. I should have known that nothing good could come out of that evil zombie's treasures. And if that's not bad enough, the clairvoyant I met in the mangrove swamp told me that if I am to break the curse and save Elaine, I will have to die!  \n\\\nExcerpted from *The Memoirs of Guybrush Threepwood: The Monkey Island Years*   \n* Third in the legendary Monkey Island series of graphic adventures\n* Film quality animation, voice, sound and music--the undead come to life before your very eyes!\n* Incredible high-resolution (640 x 480) graphics!\n* A barrel of gameplay - estimated 30-plus hours!\n* Two difficulty settings: regular and Mega-Monkey (now with more puzzley goodness)!\n* New and improved insults suitable for swordfights and other fun occasions!",
+   "domainId": "542ceec5-8c95-4d42-ab3f-4426e80ac111",
+   "id": "amzn1.adg.product.fe83dbda-6966-4ba6-b252-33faa24034e4",
+   "productDetail": {
+    "details": {
+     "backgroundUrl1": "https://m.media-amazon.com/images/I/71dDs5cc9FL.jpg",
+     "backgroundUrl2": "https://m.media-amazon.com/images/I/81sTPx-p49L.jpg",
+     "developer": "LucasArts",
+     "esrbRating": "Everyone",
+     "gameModes": [
+      "Single Player"
+     ],
+     "genres": [
+      "Point-and-click",
+      "Puzzle",
+      "Adventure"
+     ],
+     "keywords": [
+      "pirates",
+      "puzzle solving",
+      "sword",
+      "minigames",
+      "fantasy",
+      "comedy",
+      "parody",
+      "guitar",
+      "humour",
+      "cannon"
+     ],
+     "logoUrl": "https://m.media-amazon.com/images/I/518D45wYw0L.png",
+     "otherDevelopers": [],
+     "pegiRating": "PEGI 12",
+     "pgCrownImageUrl": "https://m.media-amazon.com/images/I/61yRKvbRNPL.jpg",
+     "publisher": "LucasArts",
+     "releaseDate": "1997-10-30T16:00:00Z",
+     "screenshots": [],
+     "uskRating": "Unrated",
+     "websites": {
+      "TWITCH": null,
+      "FACEBOOK": null,
+      "OFFICIAL": "https://www.igdb.com/games/the-curse-of-monkey-island",
+      "INSTAGRAM": null,
+      "REDDIT": null,
+      "STEAM": "https://store.steampowered.com/app/730820",
+      "TWITTER": null,
+      "GOG": "https://www.gog.com/game/the_curse_of_monkey_island"
+     }
+    },
+    "iconUrl": "https://m.media-amazon.com/images/I/81gGrN3d1YL.jpg"
+   },
+   "productLine": "Sonic:Game",
+   "sku": "amzn1.resource.acbf3c47-c3aa-9d99-2819-9e641a1a92bc",
+   "title": "The Curse of Monkey Island",
+   "vendorId": "1ecb6ea8-d917-4987-b889-eea6bf17937c"
+  },
+  "signature": "SignatureIsALie",
+  "state": "LIVE"
+ },
+ {
+  "__type": "com.amazon.animusdistributionservice#Entitlement",
+  "channelId": "53a65409-b735-437c-881d-ab662118fd8d",
+  "entitlementDateFromEpoch": "1654436360459",
+  "id": "94c09a0b-b87b-c3ed-69ec-9df80711e8c9",
+  "lastModifiedDate": 1654436360.459,
+  "product": {
+   "asinVersion": 1,
+   "description": "Escape from Monkey Island is fourth in the legendary Monkey Island series of graphic adventures! An original, cinematic story full of drama, sociopathic parrots, and a villain with a sinister agenda! Dozens of lusciously rendered backgrounds! Hundreds of puzzles to challenge both novice and veteran pirates... er, adventurers! New jokes! New puns! New insults! And more monkeys than the three previous Monkey games combined!",
+   "domainId": "cdbe5821-1700-4029-a97d-10ee1dcfb953",
+   "id": "amzn1.adg.product.5fe86d64-2c5a-4ddf-a574-6e32ca7a0031",
+   "productDetail": {
+    "details": {
+     "backgroundUrl1": "https://m.media-amazon.com/images/I/81a5pNZvo1L.jpg",
+     "backgroundUrl2": "https://m.media-amazon.com/images/I/81IxETwIF9L.jpg",
+     "developer": "LucasArts",
+     "esrbRating": "Teen",
+     "gameModes": [
+      "Single Player"
+     ],
+     "genres": [
+      "Point-and-click",
+      "Puzzle",
+      "Adventure"
+     ],
+     "keywords": [
+      "pirates",
+      "ghosts",
+      "mech",
+      "puzzle solving",
+      "sword",
+      "lawyer",
+      "comedy",
+      "parody",
+      "slingshot",
+      "humour"
+     ],
+     "logoUrl": "https://m.media-amazon.com/images/I/61E6K54k-PL.png",
+     "otherDevelopers": [],
+     "pegiRating": "PEGI 12",
+     "pgCrownImageUrl": "https://m.media-amazon.com/images/I/71FQ9ecxV8L.jpg",
+     "publisher": "LucasArts",
+     "releaseDate": "2000-11-07T16:00:00Z",
+     "screenshots": [],
+     "uskRating": "Unrated",
+     "websites": {
+      "TWITCH": null,
+      "FACEBOOK": null,
+      "OFFICIAL": "https://www.igdb.com/games/escape-from-monkey-island",
+      "INSTAGRAM": null,
+      "REDDIT": null,
+      "STEAM": "https://store.steampowered.com/app/730830",
+      "TWITTER": null,
+      "GOG": "https://www.gog.com/game/escape_from_monkey_island"
+     }
+    },
+    "iconUrl": "https://m.media-amazon.com/images/I/91ZJJWNvyWL.jpg"
+   },
+   "productLine": "Sonic:Game",
+   "sku": "amzn1.resource.20bf3c42-2c5c-7045-e48c-28ebc4d3b19c",
+   "title": "Escape from Monkey Island",
+   "vendorId": "1ecb6ea8-d917-4987-b889-eea6bf17937c"
+  },
+  "signature": "SignatureIsALie",
+  "state": "LIVE"
+ },
+ {
+  "__type": "com.amazon.animusdistributionservice#Entitlement",
+  "entitlementDateFromEpoch": "1796425679005",
+  "id": "47be5659-f602-419e-a30a-93ef2515729b",
+  "lastModifiedDate": 1796425679.005,
+  "product": {
+   "asinVersion": 1,
+   "description": "In Caravan SandWitch, embark on a journey across a Sci-Fi Provence-like world, driven by a mystery through your missing sister that unfolds with each step you take.\nInteract with the communities on Cigalo, help them with their tasks and meet new people along the way. Take your time to explore the world, whether in your van or on foot.\nLife is simple: no combat, no death, no timer, just you, your van, and the world.\n\n**Explore a Provence-like World**  \nEquipped with your van and an array of essential tools, you set out on a quest to find your missing sister. Upgrade your van throughout your adventure and explorations to open up new passages and ruins. From navigating treacherous terrain to uncovering ancient ruins, every step of your journey brings you closer to unraveling the truth behind your sister's disappearance.\n\n**A hopeful Post-Apocalypse**  \nFrom a green planet to a desertic one due to human activities and sur-exploitation; discover on Cigalo the impact of humans and its population through your road trip. Meet the Reinetos, an old aboriginal species, the Robots left behind after the planet exploitation, the humans who stayed after everyone left for another planet, and the mysterious SandWitch. All of them live peacefully in Cigalo and help each other in this unwelcome environment.\n\n**Meet a diverse cast of characters**  \nAs you interact with the diverse characters you meet along the way, you'll come to understand that your community is your home.\nHelp everyone and contribute your piece to the edifice, enabling everyone to live in harmony in an environment hostile to all civilizations due to over-exploitation.\n\nAccessibility options are available.",
+   "domainId": "3a84ebb7-58d7-4427-a10f-121367b4e869",
+   "id": "amzn1.adg.product.1d092246-e48f-40f6-83fd-924af905ca9b",
+   "productDetail": {
+    "details": {
+     "backgroundUrl1": "https://m.media-amazon.com/images/I/71CWU0+TgfL.jpg",
+     "backgroundUrl2": "https://m.media-amazon.com/images/I/71WFxzqk-EL.jpg",
+     "developer": "Studio Plane Toast",
+     "esrbRating": "Everyone 10+",
+     "gameModes": [
+      "Single Player"
+     ],
+     "genres": [
+      "Adventure",
+      "Indie"
+     ],
+     "keywords": [
+      "adventure",
+      "exploration",
+      "driving",
+      "indie"
+     ],
+     "logoUrl": "https://m.media-amazon.com/images/I/51A9BgMxowL.png",
+     "otherDevelopers": [],
+     "pegiRating": "PEGI 12",
+     "pgCrownImageUrl": "https://m.media-amazon.com/images/I/61uVCnb+LJL.jpg",
+     "publisher": "Plug In Digital",
+     "releaseDate": "2024-09-12T00:00:00Z",
+     "screenshots": [],
+     "shortDescription": "Embark on a journey across a Sci-Fi Provence-like world.",
+     "uskRating": "USK ab 6",
+     "websites": {
+      "TWITCH": null,
+      "FACEBOOK": null,
+      "OFFICIAL": "https://caravansandwitch.com/",
+      "INSTAGRAM": "https://www.instagram.com/sandwitchdev?igsh=MWY0dXVxbjFwZG44Yg%3D%3D",
+      "REDDIT": null,
+      "STEAM": "https://store.steampowered.com/app/1582650/Caravan_SandWitch/",
+      "TWITTER": "https://x.com/SandWitchDev",
+      "GOG": null
+     }
+    },
+    "iconUrl": "https://m.media-amazon.com/images/I/91ur29wwlRL.jpg"
+   },
+   "productLine": "Sonic:Game",
+   "sku": "amzn1.resource.3ad064fa-b9e6-c820-6f32-9d7836a5085e",
+   "title": "Caravan SandWitch",
+   "vendorId": "3238d49f-98d6-478b-b708-195666b4c0c5"
+  },
+  "signature": "SignatureIsALie",
+  "state": "LIVE"
+ },
+ {
+  "__type": "com.amazon.animusdistributionservice#Entitlement",
+  "entitlementDateFromEpoch": "1796425716210",
+  "id": "45f34e5c-3602-4b6c-a25e-a30d4eb083a9",
+  "lastModifiedDate": 1796425716.21,
+  "product": {
+   "asinVersion": 1,
+   "description": "Squirrel, meet gun. As the neighborhood's most obnoxious rodent, develop a knack (and a love?) for crime and mayhem in pursuit of golden acorns in this nutty sandbox shooter and puzzle platformer. Fight tooth, claw, and gun to escape a secret underground facility and defeat the Agents.\n\n**Fight Tooth, Claw, and Gun**  \nDiscover what an erratic squirrel is capable of with a gun in its paws (or just its paws) and how far how far this fuzzy fiend will go to collect its acorns. Escape a secret underground facility and defeat the Agents. Upgrade your weapons and locate the other secret bunkers to take down elite bosses; even blow up a tank! Swap out weapons to try your paw at all 12 types of enemy takedowns.\n\n**Solve Intricate Puzzle Rooms to Collect Golden Acorns**  \nNavigate unique puzzle challenges to collect all the golden acorns by getting creative with how you use your arsenal of weapons, using weapon recoil to give yourself a boost. Collect enough golden acorns to unlock hidden sections of the game.\n\n**Have Some Nutty Sandbox Fun**  \nExplore the world from a squirrel's eye view or cruise around in your toy car. Harass the neighborhood or ask for nice pets from curious passersby. Help them out in exchange for goodies (or simply mug them) and unlock cosmetics to create your squirrely style.",
+   "domainId": "9e0dc781-3666-473f-acba-53eec52203f6",
+   "id": "amzn1.adg.product.cd30d5a5-1a36-4888-be23-f87e0a488431",
+   "productDetail": {
+    "details": {
+     "backgroundUrl1": "https://m.media-amazon.com/images/I/71HJjxVkq5L.jpg",
+     "backgroundUrl2": "https://m.media-amazon.com/images/I/71vTmJCx5JL.jpg",
+     "developer": "Dee Dee Creations LLC",
+     "esrbRating": "Teen",
+     "gameModes": [
+      "Single Player"
+     ],
+     "genres": [
+      "Shooter",
+      "Simulator"
+     ],
+     "keywords": [
+      "squirrel",
+      "gun",
+      "shooter",
+      "simulation",
+      "action"
+     ],
+     "logoUrl": "https://m.media-amazon.com/images/I/51MgQt1NFlL.png",
+     "otherDevelopers": [],
+     "pegiRating": "PEGI 12",
+     "pgCrownImageUrl": "https://m.media-amazon.com/images/I/61QjFNhMqwL.jpg",
+     "publisher": "Plug In Digital",
+     "releaseDate": "2024-08-29T00:00:00Z",
+     "screenshots": [],
+     "shortDescription": "Squirrel, meet gun.",
+     "uskRating": "USK ab 16",
+     "websites": {
+      "TWITCH": null,
+      "FACEBOOK": null,
+      "OFFICIAL": "https://squirrelwithagun.com/",
+      "INSTAGRAM": null,
+      "REDDIT": null,
+      "STEAM": null,
+      "TWITTER": "https://x.com/QuiteDan",
+      "GOG": null
+     }
+    },
+    "iconUrl": "https://m.media-amazon.com/images/I/91gBUqPzIxL.jpg"
+   },
+   "productLine": "Sonic:Game",
+   "sku": "amzn1.resource.dcd0a340-a59f-bb21-208b-5ad438496d4c",
+   "title": "Squirrel with a Gun",
+   "vendorId": "3238d49f-98d6-478b-b708-195666b4c0c5"
+  },
+  "signature": "SignatureIsALie",
+  "state": "LIVE"
+ },
+ {
+  "__type": "com.amazon.animusdistributionservice#Entitlement",
+  "channelId": "53a65409-b735-437c-881d-ab662118fd8d",
+  "entitlementDateFromEpoch": "1667490717796",
+  "id": "8cc21f18-902b-bdf5-364f-b69bf48f28e4",
+  "lastModifiedDate": 1667490717.796,
+  "product": {
+   "asinVersion": 1,
+   "description": "Interact with the spirits of the dead, solve the puzzles of the mysterious mansion and help Elena find her missing father in the horror/adventure puzzle game: Whispering Willows.",
+   "domainId": "e6ce62dc-7ca3-4525-8da2-0ba87e4a5093",
+   "id": "amzn1.adg.product.db747599-4934-4e6a-8817-ea405ef03e0e",
+   "productDetail": {
+    "details": {
+     "backgroundUrl1": "https://m.media-amazon.com/images/I/51q8eaBtHyL.jpg",
+     "backgroundUrl2": "https://m.media-amazon.com/images/I/51zJWJf7fTL.jpg",
+     "developer": "Night Light Interactive",
+     "esrbRating": "Teen",
+     "gameModes": [
+      "Single Player"
+     ],
+     "genres": [
+      "Platform",
+      "Puzzle",
+      "Adventure",
+      "Indie"
+     ],
+     "keywords": [
+      "ladder",
+      "ghosts",
+      "puzzle",
+      "xbox 360 controller support for pc",
+      "anime"
+     ],
+     "legacyProductIds": [
+      "910aaa3d-8da5-445b-9fc6-4d042d6e8811"
+     ],
+     "logoUrl": "https://m.media-amazon.com/images/I/41gBCP9tp5L.png",
+     "otherDevelopers": [
+      "Night Light Interactive"
+     ],
+     "pegiRating": "PEGI 12",
+     "pgCrownImageUrl": "https://m.media-amazon.com/images/I/61CGSWfOYNL.jpg",
+     "publisher": "Akupara Games",
+     "releaseDate": "2014-05-17T00:00:00Z",
+     "screenshots": [],
+     "shortDescription": "New game each week with Prime",
+     "uskRating": "Unrated",
+     "websites": {
+      "OFFICIAL": "http://www.akuparagames.com/game/whispering-willows"
+     }
+    },
+    "iconUrl": "https://m.media-amazon.com/images/I/81yoTmOKaNL.jpg"
+   },
+   "productLine": "Sonic:Game",
+   "sku": "amzn1.resource.16c1f60f-bc53-daff-ad56-b86d68e72f8e",
+   "title": "Whispering Willows",
+   "vendorId": "342785ce-df63-46ac-9e3d-d28a251cb37c"
+  },
+  "signature": "SignatureIsALie",
+  "state": "LIVE"
+ }
+]

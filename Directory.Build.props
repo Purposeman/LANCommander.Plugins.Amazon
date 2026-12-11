@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <!-- The LANCommander server this plugin targets (the frozen fork). -->
+    <LANCommanderVersion>2.2.1</LANCommanderVersion>
+  </PropertyGroup>
+</Project>

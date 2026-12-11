@@ -1,0 +1,65 @@
+// Amazon Games download manifest (manifest.proto), schema recovered from nile's sds_proto2_pb2.
+syntax = "proto2";
+
+package sds;
+
+option csharp_namespace = "LANCommander.Amazon.Manifests.Proto";
+
+enum CompressionAlgorithm {
+  none = 0;
+  lzma = 1;
+}
+
+enum HashAlgorithm {
+  sha256 = 0;
+  shake128 = 1;
+}
+
+enum SignatureAlgorithm {
+  sha256_with_rsa = 0;
+}
+
+message CompressionSettings {
+  optional CompressionAlgorithm algorithm = 1;
+}
+
+message Hash {
+  optional HashAlgorithm algorithm = 1;
+  optional bytes value = 2;
+}
+
+message Signature {
+  optional SignatureAlgorithm algorithm = 1;
+  optional bytes value = 2;
+}
+
+message ManifestHeader {
+  optional CompressionSettings compression = 1;
+  optional Hash hash = 2;
+  optional Signature signature = 3;
+}
+
+message Dir {
+  optional string path = 1;
+  optional uint32 mode = 2;
+}
+
+message File {
+  optional string path = 1;
+  optional uint32 mode = 2;
+  optional int64 size = 3;
+  optional string created = 4;
+  optional Hash hash = 5;
+  optional bool hidden = 6;
+  optional bool system = 7;
+}
+
+message Package {
+  optional string name = 1;
+  repeated File files = 2;
+  repeated Dir dirs = 3;
+}
+
+message Manifest {
+  repeated Package packages = 1;
+}
