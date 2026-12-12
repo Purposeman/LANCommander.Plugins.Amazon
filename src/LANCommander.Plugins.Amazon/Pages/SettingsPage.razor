@@ -57,6 +57,18 @@
                 </div>
                 <div class="amz-settings-row">
                     <div>
+                        <span class="amz-settings-label">Compression</span>
+                        <div class="amz-settings-help">
+                            Packaging compresses on one core, and that is what it waits on. Much of a game is compressed already, so Fast saves
+                            nearly as much space as Best in a fraction of the time. None is as fast as the disk, with larger archives.
+                        </div>
+                    </div>
+                    <div class="amz-settings-control">
+                        <Select TValue="System.IO.Compression.CompressionLevel" Items="CompressionItems" @bind-Value="_model.Compression" aria-label="Compression" Style="width: 220px" />
+                    </div>
+                </div>
+                <div class="amz-settings-row">
+                    <div>
                         <label class="amz-settings-label" for="amz-concurrency">Imports at once</label>
                         <div class="amz-settings-help">How many imports run side by side. The rest wait in the queue. Takes effect when the server restarts.</div>
                     </div>
@@ -93,6 +105,13 @@
 </PageContent>
 
 @code {
+    static readonly List<SelectItem<System.IO.Compression.CompressionLevel>> CompressionItems =
+    [
+        new(System.IO.Compression.CompressionLevel.Fastest, "Fast (recommended)"),
+        new(System.IO.Compression.CompressionLevel.Optimal, "Best (slow)"),
+        new(System.IO.Compression.CompressionLevel.NoCompression, "None (largest)"),
+    ];
+
     readonly SettingsModel _model = new();
     List<SelectItem<Guid>> _storageItems = [new(Guid.Empty, "The server's default")];
     List<SelectItem<Guid>> _runtimePackItems = [new(Guid.Empty, "None")];
@@ -108,6 +127,7 @@
         _model.DownloadParallelism = current.DownloadParallelism;
         _model.DefaultStorageLocationId = current.DefaultStorageLocationId ?? Guid.Empty;
         _model.KeepWorkFiles = current.KeepWorkFiles;
+        _model.Compression = current.Compression;
         _model.RuntimePackId = current.RuntimePackId ?? Guid.Empty;
         _model.Redistributables = current.Redistributables;
 
@@ -154,6 +174,7 @@
                 DownloadParallelism = _model.DownloadParallelism,
                 DefaultStorageLocationId = _model.DefaultStorageLocationId == Guid.Empty ? null : _model.DefaultStorageLocationId,
                 KeepWorkFiles = _model.KeepWorkFiles,
+                Compression = _model.Compression,
                 RuntimePackId = _model.RuntimePackId == Guid.Empty ? null : _model.RuntimePackId,
                 Redistributables = _model.Redistributables.ToList(),
             });
@@ -177,6 +198,7 @@
         public int DownloadParallelism { get; set; } = 6;
         public Guid DefaultStorageLocationId { get; set; }
         public bool KeepWorkFiles { get; set; }
+        public System.IO.Compression.CompressionLevel Compression { get; set; } = System.IO.Compression.CompressionLevel.Fastest;
         public Guid RuntimePackId { get; set; }
         public IEnumerable<Guid> Redistributables { get; set; } = [];
     }

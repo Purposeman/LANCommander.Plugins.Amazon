@@ -15,6 +15,12 @@ public sealed record AmazonPluginSettings
     /// <summary>Files downloaded at the same time within one import.</summary>
     public int DownloadParallelism { get; init; } = 6;
 
+    /// <summary>
+    /// How hard games are compressed when packaged: Fastest (default), Optimal (smaller, several
+    /// times slower) or NoCompression (largest, as fast as the disk).
+    /// </summary>
+    public System.IO.Compression.CompressionLevel Compression { get; init; } = System.IO.Compression.CompressionLevel.Fastest;
+
     /// <summary>Archive storage location offered first when queueing an import.</summary>
     public Guid? DefaultStorageLocationId { get; init; }
 

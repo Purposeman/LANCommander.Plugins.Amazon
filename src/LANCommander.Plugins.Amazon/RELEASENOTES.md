@@ -1,4 +1,8 @@
-### First version
+### 0.1.1
+
+- Packaging is several times faster: games are compressed with Fast by default (a setting: Fast, Best, None), and the archive inside the package is no longer compressed a second time.
+
+### 0.1.0
 
 - Link Amazon Games accounts by signing in on Amazon and pasting the address you land on.
 - Browse the library, see which games are imported and which have a newer version on Amazon.

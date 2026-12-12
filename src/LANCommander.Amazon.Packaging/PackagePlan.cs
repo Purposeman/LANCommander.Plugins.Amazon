@@ -40,6 +40,13 @@ public sealed class PackageOptions
     /// </summary>
     public Guid? GameId { get; init; }
 
+    /// <summary>
+    /// How hard the game's files are compressed. Compression runs on one core and is what packaging
+    /// waits on; much of a game (pak files, video, audio) is compressed already, so Fastest costs
+    /// little space for a lot of time, and NoCompression leaves only the disk to wait on.
+    /// </summary>
+    public System.IO.Compression.CompressionLevel Compression { get; init; } = System.IO.Compression.CompressionLevel.Fastest;
+
     /// <summary>Recorded as the author of the package's records.</summary>
     public string Author { get; init; } = "LANCommander.Plugins.Amazon";
 }

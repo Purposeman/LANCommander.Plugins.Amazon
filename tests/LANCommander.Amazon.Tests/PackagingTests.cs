@@ -324,7 +324,12 @@ public class ManifestAndLcxTests : IDisposable
             Assert.NotNull(zip.GetEntry($"Scripts/{script.Id}"));
 
         var archive = Assert.Single(manifest.Archives);
-        using var inner = new ZipArchive(zip.GetEntry($"Archives/{archive.Id}")!.Open());
+        var archiveEntry = zip.GetEntry($"Archives/{archive.Id}")!;
+
+        // Stored, not deflated a second time.
+        Assert.Equal(archiveEntry.Length, archiveEntry.CompressedLength);
+
+        using var inner = new ZipArchive(archiveEntry.Open());
         Assert.Equal(sample.Select(item => item.TargetPath).Order(), inner.Entries.Select(entry => entry.FullName).Order());
         Assert.Equal(result.Game.Id, manifest.Id);
     }

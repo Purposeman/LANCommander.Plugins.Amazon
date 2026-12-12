@@ -49,7 +49,7 @@ public static class AmazonPackageBuilder
         if (options.GameId is { } id && id != Guid.Empty)
             game.Id = id;
 
-        await LcxWriter.WriteAsync(outputPath, game, files, plan.Scripts, options.Author, progress, cancellationToken);
+        await LcxWriter.WriteAsync(outputPath, game, files, plan.Scripts, options.Author, progress, cancellationToken, options.Compression);
 
         return new PackageResult(outputPath, game, plan);
     }

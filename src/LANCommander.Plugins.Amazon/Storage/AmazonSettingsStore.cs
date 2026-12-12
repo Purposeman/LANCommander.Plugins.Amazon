@@ -28,6 +28,9 @@ public sealed class AmazonSettingsStore(AmazonPluginPaths paths)
             DownloadParallelism = Math.Clamp(settings.DownloadParallelism, 1, 16),
             WorkDirectory = string.IsNullOrWhiteSpace(settings.WorkDirectory) ? null : settings.WorkDirectory.Trim(),
             RuntimePackId = settings.RuntimePackId == Guid.Empty ? null : settings.RuntimePackId,
+            Compression = Enum.IsDefined(settings.Compression) && settings.Compression != System.IO.Compression.CompressionLevel.SmallestSize
+                ? settings.Compression
+                : System.IO.Compression.CompressionLevel.Fastest,
             Redistributables = (settings.Redistributables ?? [])
                 .Where(id => id != Guid.Empty && id != settings.RuntimePackId)
                 .Distinct()

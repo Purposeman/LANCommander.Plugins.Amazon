@@ -91,6 +91,7 @@ public sealed class AmazonImportExecutor(
                 RuntimePackLinked = runtimePack,
                 GameId = previous?.GameId,
                 Author = Author,
+                Compression = options.Compression,
             };
 
             var plan = PackagePlanner.Plan(input, packageOptions);

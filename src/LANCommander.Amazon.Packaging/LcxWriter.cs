@@ -18,7 +18,8 @@ public sealed record PackagingProgress(int FilesDone, int FilesTotal, long Bytes
 /// +- Scripts/{Script.Id}   raw PowerShell, no extension
 /// </code>
 /// Unlike the GOG writer, it archives a given list of files under given names (so files left out
-/// stay out and merged folders get one spelling), and each script keeps its own platforms.
+/// stay out and merged folders get one spelling), each script keeps its own platforms, the archive
+/// entry is stored rather than deflated a second time, and the compression level is a choice.
 /// </summary>
 public static class LcxWriter
 {
@@ -33,7 +34,8 @@ public static class LcxWriter
         IReadOnlyList<PlannedScript> scripts,
         string author,
         IProgress<PackagingProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        CompressionLevel compression = CompressionLevel.Fastest)
     {
         var now = DateTime.UtcNow;
         var archiveId = Guid.NewGuid();
@@ -44,7 +46,7 @@ public static class LcxWriter
         await using var output = File.Create(outputPath);
         using var package = new ZipArchive(output, ZipArchiveMode.Create);
 
-        var uncompressed = await WriteArchiveAsync(package, archiveId, files, progress, cancellationToken);
+        var uncompressed = await WriteArchiveAsync(package, archiveId, files, compression, progress, cancellationToken);
         var compressed = output.Position;
 
         foreach (var script in scripts)
@@ -99,13 +101,16 @@ public static class LcxWriter
         ZipArchive package,
         Guid archiveId,
         IReadOnlyList<(string SourcePath, string EntryName)> files,
+        CompressionLevel compression,
         IProgress<PackagingProgress>? progress,
         CancellationToken cancellationToken)
     {
         var total = files.Sum(file => new FileInfo(file.SourcePath).Length);
         long done = 0;
 
-        var entry = package.CreateEntry($"Archives/{archiveId}", CompressionLevel.Optimal);
+        // Stored: the archive inside is compressed already, and the server copies it out as it is.
+        // (Deflating it a second time costs a core for nothing, here and again when importing.)
+        var entry = package.CreateEntry($"Archives/{archiveId}", CompressionLevel.NoCompression);
 
         await using var entryStream = entry.Open();
         using var archive = new ZipArchive(entryStream, ZipArchiveMode.Create, leaveOpen: true);
@@ -115,7 +120,7 @@ public static class LcxWriter
             cancellationToken.ThrowIfCancellationRequested();
 
             var (source, name) = files[index];
-            var inner = archive.CreateEntry(name, CompressionLevel.Optimal);
+            var inner = archive.CreateEntry(name, compression);
             inner.LastWriteTime = File.GetLastWriteTime(source);
 
             await using (var target = inner.Open())
