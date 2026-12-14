@@ -59,12 +59,26 @@
                     <div>
                         <span class="amz-settings-label">Compression</span>
                         <div class="amz-settings-help">
-                            Packaging compresses on one core, and that is what it waits on. Much of a game is compressed already, so Fast saves
-                            nearly as much space as Best in a fraction of the time. None is as fast as the disk, with larger archives.
+                            Packaging compresses on one core, and that is what it waits on. Fast (zlib level 1, about 7-Zip's mx=1) is quickest;
+                            Best (zlib level 6, about mx=5) gives smaller archives and takes several times longer. None is as fast as the disk,
+                            with the largest archives.
                         </div>
                     </div>
                     <div class="amz-settings-control">
                         <Select TValue="System.IO.Compression.CompressionLevel" Items="CompressionItems" @bind-Value="_model.Compression" aria-label="Compression" Style="width: 220px" />
+                    </div>
+                </div>
+                <div class="amz-settings-row">
+                    <div>
+                        <span class="amz-settings-label">Import report</span>
+                        <div class="amz-settings-help">
+                            What the import did: how the game starts, which installers it runs and where, and which files were left out. As a file it
+                            lands at the root of the game's folder as <span class="amz-mono-inline">@LANCommander.Amazon.Packaging.PackageOptions.DefaultReportFileName</span>,
+                            and an update keeps the game's notes as they are.
+                        </div>
+                    </div>
+                    <div class="amz-settings-control">
+                        <Select TValue="AmazonReportLocation" Items="ReportItems" @bind-Value="_model.ReportLocation" aria-label="Import report" Style="width: 220px" />
                     </div>
                 </div>
                 <div class="amz-settings-row">
@@ -107,9 +121,16 @@
 @code {
     static readonly List<SelectItem<System.IO.Compression.CompressionLevel>> CompressionItems =
     [
-        new(System.IO.Compression.CompressionLevel.Fastest, "Fast (recommended)"),
-        new(System.IO.Compression.CompressionLevel.Optimal, "Best (slow)"),
+        new(System.IO.Compression.CompressionLevel.Fastest, "Fast"),
+        new(System.IO.Compression.CompressionLevel.Optimal, "Best (smaller, slower)"),
         new(System.IO.Compression.CompressionLevel.NoCompression, "None (largest)"),
+    ];
+
+    static readonly List<SelectItem<AmazonReportLocation>> ReportItems =
+    [
+        new(AmazonReportLocation.File, "File in the game's folder"),
+        new(AmazonReportLocation.Notes, "The game's notes"),
+        new(AmazonReportLocation.Both, "Both"),
     ];
 
     readonly SettingsModel _model = new();
@@ -128,6 +149,7 @@
         _model.DefaultStorageLocationId = current.DefaultStorageLocationId ?? Guid.Empty;
         _model.KeepWorkFiles = current.KeepWorkFiles;
         _model.Compression = current.Compression;
+        _model.ReportLocation = current.ReportLocation;
         _model.RuntimePackId = current.RuntimePackId ?? Guid.Empty;
         _model.Redistributables = current.Redistributables;
 
@@ -175,6 +197,7 @@
                 DefaultStorageLocationId = _model.DefaultStorageLocationId == Guid.Empty ? null : _model.DefaultStorageLocationId,
                 KeepWorkFiles = _model.KeepWorkFiles,
                 Compression = _model.Compression,
+                ReportLocation = _model.ReportLocation,
                 RuntimePackId = _model.RuntimePackId == Guid.Empty ? null : _model.RuntimePackId,
                 Redistributables = _model.Redistributables.ToList(),
             });
@@ -199,6 +222,7 @@
         public Guid DefaultStorageLocationId { get; set; }
         public bool KeepWorkFiles { get; set; }
         public System.IO.Compression.CompressionLevel Compression { get; set; } = System.IO.Compression.CompressionLevel.Fastest;
+        public AmazonReportLocation ReportLocation { get; set; } = AmazonReportLocation.File;
         public Guid RuntimePackId { get; set; }
         public IEnumerable<Guid> Redistributables { get; set; } = [];
     }

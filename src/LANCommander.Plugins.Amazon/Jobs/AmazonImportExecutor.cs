@@ -36,6 +36,7 @@ public sealed class AmazonImportExecutor(
     AmazonImportMapStore imports,
     IPackageImporter importer,
     IRedistributableProvider redistributables,
+    IGameProvider games,
     ILogger<AmazonImportExecutor> logger) : IAmazonImportExecutor
 {
     public const string Author = "LANCommander.Plugins.Amazon";
@@ -92,6 +93,9 @@ public sealed class AmazonImportExecutor(
                 GameId = previous?.GameId,
                 Author = Author,
                 Compression = options.Compression,
+                ReportFileName = options.ReportLocation == AmazonReportLocation.Notes ? null : PackageOptions.DefaultReportFileName,
+                ReportInNotes = options.ReportLocation != AmazonReportLocation.File,
+                Notes = options.ReportLocation == AmazonReportLocation.File ? await ExistingNotesAsync(previous?.GameId, cancellationToken) : null,
             };
 
             var plan = PackagePlanner.Plan(input, packageOptions);
@@ -201,6 +205,26 @@ public sealed class AmazonImportExecutor(
                 : $"{missing} redistributables chosen in the settings are no longer on the server and were not linked.");
 
         return (runtimePack, links);
+    }
+
+    /// <summary>
+    /// The notes of the game an update replaces. Importing writes every field of the game, so
+    /// without them an update would empty the notes when the report goes to a file instead.
+    /// </summary>
+    private async Task<string?> ExistingNotesAsync(Guid? gameId, CancellationToken cancellationToken)
+    {
+        if (gameId is not { } id || id == Guid.Empty)
+            return null;
+
+        try
+        {
+            return (await games.GetAsync(id, cancellationToken))?.Notes;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(exception, "Could not read the notes of game {GameId}; the update leaves them empty", id);
+            return null;
+        }
     }
 
     private static string SafeName(string productId) =>

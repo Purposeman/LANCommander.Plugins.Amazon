@@ -1,3 +1,9 @@
+### 0.1.2
+
+- The import report is a file at the root of the game's folder, `Amazon-import.txt`, instead of the game's notes. A setting chooses file, notes or both.
+- Updating a game keeps the notes it has on the server, when the report goes to a file.
+- The compression setting says what Fast and Best are: zlib level 1 and 6, about 7-Zip's mx=1 and mx=5.
+
 ### 0.1.1
 
 - Packaging is several times faster: games are compressed with Fast by default (a setting: Fast, Best, None), and the archive inside the package is no longer compressed a second time.

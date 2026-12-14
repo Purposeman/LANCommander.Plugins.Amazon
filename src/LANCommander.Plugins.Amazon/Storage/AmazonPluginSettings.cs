@@ -16,10 +16,13 @@ public sealed record AmazonPluginSettings
     public int DownloadParallelism { get; init; } = 6;
 
     /// <summary>
-    /// How hard games are compressed when packaged: Fastest (default), Optimal (smaller, several
-    /// times slower) or NoCompression (largest, as fast as the disk).
+    /// How hard games are compressed when packaged: Fastest (default, zlib level 1), Optimal
+    /// (zlib level 6, smaller and several times slower) or NoCompression (largest, as fast as the disk).
     /// </summary>
     public System.IO.Compression.CompressionLevel Compression { get; init; } = System.IO.Compression.CompressionLevel.Fastest;
+
+    /// <summary>Where the import report goes: a file in the game's folder (default), the game's notes, or both.</summary>
+    public AmazonReportLocation ReportLocation { get; init; } = AmazonReportLocation.File;
 
     /// <summary>Archive storage location offered first when queueing an import.</summary>
     public Guid? DefaultStorageLocationId { get; init; }
@@ -36,4 +39,17 @@ public sealed record AmazonPluginSettings
 
     /// <summary>Other redistributables every imported game is linked to (umu-launcher, for one).</summary>
     public IReadOnlyList<Guid> Redistributables { get; init; } = [];
+}
+
+/// <summary>Where an import's report goes.</summary>
+public enum AmazonReportLocation
+{
+    /// <summary>A text file at the root of the game's folder; the game's notes are left as they are.</summary>
+    File,
+
+    /// <summary>The game's notes.</summary>
+    Notes,
+
+    /// <summary>Both.</summary>
+    Both,
 }

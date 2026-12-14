@@ -31,6 +31,7 @@ public sealed class AmazonSettingsStore(AmazonPluginPaths paths)
             Compression = Enum.IsDefined(settings.Compression) && settings.Compression != System.IO.Compression.CompressionLevel.SmallestSize
                 ? settings.Compression
                 : System.IO.Compression.CompressionLevel.Fastest,
+            ReportLocation = Enum.IsDefined(settings.ReportLocation) ? settings.ReportLocation : AmazonReportLocation.File,
             Redistributables = (settings.Redistributables ?? [])
                 .Where(id => id != Guid.Empty && id != settings.RuntimePackId)
                 .Distinct()

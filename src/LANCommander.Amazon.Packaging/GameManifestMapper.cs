@@ -19,8 +19,9 @@ public static class GameManifestMapper
     /// <summary>Provider name recorded against the Steam app id, when Amazon gives one.</summary>
     public const string SteamProvider = "Steam";
 
-    public static Sdk.Game Map(Entitlement game, string versionId, PackagePlan plan, IEnumerable<RedistributableLink> redistributables)
+    public static Sdk.Game Map(Entitlement game, string versionId, PackagePlan plan, IEnumerable<RedistributableLink> redistributables, PackageOptions? options = null)
     {
+        options ??= new PackageOptions();
         var product = game.Product;
         var details = product.Details;
         var title = (product.Title ?? product.Id).Trim();
@@ -34,7 +35,7 @@ public static class GameManifestMapper
             Version = versionId,
             DirectoryName = DirectoryName(title),
             Description = FirstText(product.Description, details?.ShortDescription),
-            Notes = plan.Report,
+            Notes = options.ReportInNotes ? plan.Report : options.Notes,
             ReleasedOn = details?.ReleaseDate?.UtcDateTime ?? default,
             Singleplayer = details?.GameModes.Any(mode => mode.Contains("single", StringComparison.OrdinalIgnoreCase)) ?? false,
             Type = GameType.MainGame,

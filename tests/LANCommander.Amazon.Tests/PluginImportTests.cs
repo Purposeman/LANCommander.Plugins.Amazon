@@ -139,6 +139,22 @@ public class PluginImportTests : IDisposable
         public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
+    /// <summary>The server's games: only reading one is needed, for the notes an update keeps.</summary>
+    public class FakeGames : System.Reflection.DispatchProxy
+    {
+        public static readonly Dictionary<Guid, string> Notes = new();
+
+        public static IGameProvider Create() => Create<IGameProvider, FakeGames>();
+
+        protected override object? Invoke(System.Reflection.MethodInfo? method, object?[]? args)
+        {
+            if (method?.Name == nameof(IGameProvider.GetAsync) && args?.Length == 2 && args[0] is Guid id)
+                return Task.FromResult<GameInfo?>(Notes.TryGetValue(id, out var notes) ? new GameInfo { Id = id, Notes = notes } : null);
+
+            throw new NotSupportedException(method?.Name);
+        }
+    }
+
     private sealed class Reporter : IAmazonImportReporter
     {
         public List<AmazonImportStage> Stages { get; } = [];
@@ -174,6 +190,7 @@ public class PluginImportTests : IDisposable
             imports,
             importer,
             new FakeRedistributables(),
+            FakeGames.Create(),
             NullLogger<AmazonImportExecutor>.Instance);
 
         var job = new AmazonImportJobSnapshot { Id = Guid.NewGuid(), AccountId = account.Id, ProductId = ProductId, EntitlementId = "ent-1", Title = "Test Game" };
@@ -196,11 +213,16 @@ public class PluginImportTests : IDisposable
             Assert.Equal(["Runtime Pack", "umu-launcher"], game.Redistributables.Select(r => r.Name));
             Assert.Equal([ScriptType.BeforeStart], game.Scripts.Select(s => s.Type));
             Assert.Contains(game.ExternalIds, id => id is { Provider: "Amazon", ExternalId: ProductId });
+            Assert.Null(game.Notes);
 
             using var archive = new ZipArchive(zip.GetEntry($"Archives/{game.Archives.Single().Id}")!.Open());
             Assert.Equal(
-                ["Bin/Game.exe", "Data/level1.pak", "Data/level2.pak", "fuel.json"],
+                ["Amazon-import.txt", "Bin/Game.exe", "Data/level1.pak", "Data/level2.pak", "fuel.json"],
                 archive.Entries.Select(entry => entry.FullName).Order(StringComparer.Ordinal));
+
+            var report = new StreamReader(archive.GetEntry("Amazon-import.txt")!.Open()).ReadToEnd();
+            Assert.StartsWith("Imported from Amazon Games", report);
+            Assert.Contains("\r\n", report);
         }
 
         // Work files are gone after a successful import.
@@ -210,10 +232,19 @@ public class PluginImportTests : IDisposable
         _version = "version-2";
         AddFile("Data/level3.pak", "new level");
 
+        FakeGames.Notes[outcome.GameId] = "My own notes";
+
         var update = await executor.ExecuteAsync(job with { Id = Guid.NewGuid() }, new Reporter(), CancellationToken.None);
 
         Assert.Equal(outcome.GameId, update.GameId);
         Assert.Equal("version-2", imports.Get(ProductId)?.Version);
+
+        // The update keeps the notes the game has on the server.
+        using (var zip = ZipFile.OpenRead(importer.Packages[1]))
+        {
+            var game = ManifestHelper.Deserialize<Sdk.Game>(new StreamReader(zip.GetEntry("Manifest.yml")!.Open()).ReadToEnd());
+            Assert.Equal("My own notes", game.Notes);
+        }
     }
 
     [Fact]

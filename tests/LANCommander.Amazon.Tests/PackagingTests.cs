@@ -281,7 +281,19 @@ public class ManifestAndLcxTests : IDisposable
         Assert.Equal("-c monkey3.ini monkey3", action.Arguments);
         Assert.Equal("{InstallDir}", action.WorkingDirectory);
         Assert.Equal(ActionType.Primary, action.Type);
-        Assert.Contains("Imported from Amazon Games", game.Notes);
+        Assert.Null(game.Notes);
+        Assert.Contains("Imported from Amazon Games", GameManifestMapper.Map(input.Game, input.VersionId, plan, [], new PackageOptions { ReportInNotes = true }).Notes);
+        Assert.Equal("Mine", GameManifestMapper.Map(input.Game, input.VersionId, plan, [], new PackageOptions { Notes = "Mine" }).Notes);
+    }
+
+    [Fact]
+    public void Report_file_name_steps_aside_for_a_game_file()
+    {
+        var plan = PackagePlanner.Plan(Library.Escape());
+        Assert.Equal("Amazon-import.txt", AmazonPackageBuilder.ReportEntryName("Amazon-import.txt", plan));
+
+        var taken = plan with { Files = [.. plan.Files, plan.Files[0] with { TargetPath = "amazon-IMPORT.txt" }] };
+        Assert.Equal("Amazon-import (2).txt", AmazonPackageBuilder.ReportEntryName("Amazon-import.txt", taken));
     }
 
     [Theory]
@@ -330,7 +342,7 @@ public class ManifestAndLcxTests : IDisposable
         Assert.Equal(archiveEntry.Length, archiveEntry.CompressedLength);
 
         using var inner = new ZipArchive(archiveEntry.Open());
-        Assert.Equal(sample.Select(item => item.TargetPath).Order(), inner.Entries.Select(entry => entry.FullName).Order());
+        Assert.Equal(sample.Select(item => item.TargetPath).Append("Amazon-import.txt").Order(StringComparer.Ordinal), inner.Entries.Select(entry => entry.FullName).Order(StringComparer.Ordinal));
         Assert.Equal(result.Game.Id, manifest.Id);
     }
 }

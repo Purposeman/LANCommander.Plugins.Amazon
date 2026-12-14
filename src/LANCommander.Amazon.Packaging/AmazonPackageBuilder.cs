@@ -44,13 +44,38 @@ public static class AmazonPackageBuilder
             files.Add((path, item.TargetPath));
         }
 
-        var game = GameManifestMapper.Map(input.Game, input.VersionId, plan, redistributables);
+        var game = GameManifestMapper.Map(input.Game, input.VersionId, plan, redistributables, options);
 
         if (options.GameId is { } id && id != Guid.Empty)
             game.Id = id;
 
-        await LcxWriter.WriteAsync(outputPath, game, files, plan.Scripts, options.Author, progress, cancellationToken, options.Compression);
+        var textFiles = new List<(string, string)>();
+
+        if (!string.IsNullOrWhiteSpace(options.ReportFileName))
+            textFiles.Add((ReportEntryName(options.ReportFileName, plan), plan.Report.ReplaceLineEndings("\r\n")));
+
+        await LcxWriter.WriteAsync(outputPath, game, files, plan.Scripts, options.Author, progress, cancellationToken, options.Compression, textFiles);
 
         return new PackageResult(outputPath, game, plan);
+    }
+
+    /// <summary>The report's name in the archive; one the game itself uses gets a suffix.</summary>
+    internal static string ReportEntryName(string name, PackagePlan plan)
+    {
+        var taken = plan.Files.Select(item => item.TargetPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (!taken.Contains(name))
+            return name;
+
+        var stem = Path.GetFileNameWithoutExtension(name);
+        var extension = Path.GetExtension(name);
+
+        for (var n = 2; ; n++)
+        {
+            var candidate = $"{stem} ({n}){extension}";
+
+            if (!taken.Contains(candidate))
+                return candidate;
+        }
     }
 }

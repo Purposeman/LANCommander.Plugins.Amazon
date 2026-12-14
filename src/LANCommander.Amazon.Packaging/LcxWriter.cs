@@ -35,7 +35,8 @@ public static class LcxWriter
         string author,
         IProgress<PackagingProgress>? progress = null,
         CancellationToken cancellationToken = default,
-        CompressionLevel compression = CompressionLevel.Fastest)
+        CompressionLevel compression = CompressionLevel.Fastest,
+        IReadOnlyList<(string EntryName, string Contents)>? textFiles = null)
     {
         var now = DateTime.UtcNow;
         var archiveId = Guid.NewGuid();
@@ -46,7 +47,7 @@ public static class LcxWriter
         await using var output = File.Create(outputPath);
         using var package = new ZipArchive(output, ZipArchiveMode.Create);
 
-        var uncompressed = await WriteArchiveAsync(package, archiveId, files, compression, progress, cancellationToken);
+        var uncompressed = await WriteArchiveAsync(package, archiveId, files, textFiles ?? [], compression, progress, cancellationToken);
         var compressed = output.Position;
 
         foreach (var script in scripts)
@@ -101,6 +102,7 @@ public static class LcxWriter
         ZipArchive package,
         Guid archiveId,
         IReadOnlyList<(string SourcePath, string EntryName)> files,
+        IReadOnlyList<(string EntryName, string Contents)> textFiles,
         CompressionLevel compression,
         IProgress<PackagingProgress>? progress,
         CancellationToken cancellationToken)
@@ -131,6 +133,18 @@ public static class LcxWriter
             }
 
             progress?.Report(new PackagingProgress(index + 1, files.Count, done, total));
+        }
+
+        // Files written here rather than taken from disk, such as the import report
+        foreach (var (name, contents) in textFiles)
+        {
+            var bytes = System.Text.Encoding.UTF8.GetBytes(contents);
+            var inner = archive.CreateEntry(name, compression);
+
+            await using (var target = inner.Open())
+                await target.WriteAsync(bytes, cancellationToken);
+
+            done += bytes.Length;
         }
 
         return done;

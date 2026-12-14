@@ -49,6 +49,26 @@ public sealed class PackageOptions
 
     /// <summary>Recorded as the author of the package's records.</summary>
     public string Author { get; init; } = "LANCommander.Plugins.Amazon";
+
+    /// <summary>The name the import report gets as a file at the root of the game's folder.</summary>
+    public const string DefaultReportFileName = "Amazon-import.txt";
+
+    /// <summary>
+    /// The import report as a file at the root of the game's folder, under this name. Null leaves
+    /// it out of the archive.
+    /// </summary>
+    public string? ReportFileName { get; init; } = DefaultReportFileName;
+
+    /// <summary>
+    /// The import report goes into the game's notes. When false, the notes are <see cref="Notes"/>.
+    /// </summary>
+    public bool ReportInNotes { get; init; }
+
+    /// <summary>
+    /// The game's notes when the report doesn't go there: on an update, the notes it already has,
+    /// since importing writes every field of the game.
+    /// </summary>
+    public string? Notes { get; init; }
 }
 
 /// <summary>A script the package carries.</summary>
@@ -69,7 +89,7 @@ public sealed record ExcludedFile(ManifestFile File, string Reason);
 /// <param name="Scripts">Scripts for the package.</param>
 /// <param name="Warnings">Things worth a look, most important first.</param>
 /// <param name="CaseConflicts">Folders merged because they differed only in letter case.</param>
-/// <param name="Report">A plain-text account of what was done, for the game's notes.</param>
+/// <param name="Report">A plain-text account of what was done, for a file in the archive or the game's notes.</param>
 public sealed record PackagePlan(
     IReadOnlyList<DownloadItem> Files,
     IReadOnlyList<ExcludedFile> Excluded,

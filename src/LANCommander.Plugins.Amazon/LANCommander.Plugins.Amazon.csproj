@@ -3,7 +3,7 @@
   <PropertyGroup>
     <Description>Links Amazon Games accounts to a LANCommander server and imports the games they own.</Description>
     <Title>Amazon Games</Title>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <PackageTags>lancommander;lancommander-plugin;amazon;prime-gaming</PackageTags>
     <PackageReleaseNotes>$([System.IO.File]::ReadAllText("$(MSBuildProjectDirectory)/RELEASENOTES.md"))</PackageReleaseNotes>
     <!-- An unresolved component tag silently renders as a raw HTML element; fail the build instead -->
