@@ -50,6 +50,12 @@ public sealed class PackageOptions
     /// <summary>Recorded as the author of the package's records.</summary>
     public string Author { get; init; } = "LANCommander.Plugins.Amazon";
 
+    /// <summary>
+    /// The server platform the game is for, matched by name; the server adds one it lacks.
+    /// LANCommander's metadata calls Windows <c>PC (Microsoft Windows)</c>.
+    /// </summary>
+    public string Platform { get; init; } = "Windows";
+
     /// <summary>The name the import report gets as a file at the root of the game's folder.</summary>
     public const string DefaultReportFileName = "Amazon-import.txt";
 

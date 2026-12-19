@@ -93,6 +93,7 @@ public sealed class AmazonImportExecutor(
                 GameId = previous?.GameId,
                 Author = Author,
                 Compression = options.Compression,
+                Platform = options.Platform,
                 ReportFileName = options.ReportLocation == AmazonReportLocation.Notes ? null : PackageOptions.DefaultReportFileName,
                 ReportInNotes = options.ReportLocation != AmazonReportLocation.File,
                 Notes = options.ReportLocation == AmazonReportLocation.File ? await ExistingNotesAsync(previous?.GameId, cancellationToken) : null,

@@ -1,3 +1,7 @@
+### 0.1.3
+
+- A Platform setting names the platform imported games are for, by default "PC (Microsoft Windows)" as LANCommander's metadata calls it, the same as LCX Packer and the GOG fork write. Before, games were added to a platform called "Windows".
+
 ### 0.1.2
 
 - The import report is a file at the root of the game's folder, `Amazon-import.txt`, instead of the game's notes. A setting chooses file, notes or both.

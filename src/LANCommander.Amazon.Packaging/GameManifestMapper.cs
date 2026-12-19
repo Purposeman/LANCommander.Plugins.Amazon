@@ -41,7 +41,7 @@ public static class GameManifestMapper
             Type = GameType.MainGame,
         };
 
-        manifest.Platforms.Add(new Sdk.Platform { Name = "Windows" });
+        manifest.Platforms.Add(new Sdk.Platform { Name = string.IsNullOrWhiteSpace(options.Platform) ? "Windows" : options.Platform.Trim() });
         manifest.ExternalIds.Add(new Sdk.GameExternalId { Provider = ExternalIdProvider, ExternalId = product.Id });
 
         if (details?.SteamAppId is { } steamAppId)

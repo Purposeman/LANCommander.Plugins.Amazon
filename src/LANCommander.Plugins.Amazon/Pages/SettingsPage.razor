@@ -70,6 +70,15 @@
                 </div>
                 <div class="amz-settings-row">
                     <div>
+                        <label class="amz-settings-label" for="amz-platform">Platform</label>
+                        <div class="amz-settings-help">The platform imported games are for. The server matches it by name and adds it when missing; LANCommander's metadata calls Windows "@AmazonPluginSettings.DefaultPlatform".</div>
+                    </div>
+                    <div class="amz-settings-control">
+                        <TextInput id="amz-platform" @bind-Value="_model.Platform" Placeholder="@AmazonPluginSettings.DefaultPlatform" Style="width: 220px" />
+                    </div>
+                </div>
+                <div class="amz-settings-row">
+                    <div>
                         <span class="amz-settings-label">Import report</span>
                         <div class="amz-settings-help">
                             What the import did: how the game starts, which installers it runs and where, and which files were left out. As a file it
@@ -150,6 +159,7 @@
         _model.KeepWorkFiles = current.KeepWorkFiles;
         _model.Compression = current.Compression;
         _model.ReportLocation = current.ReportLocation;
+        _model.Platform = current.Platform;
         _model.RuntimePackId = current.RuntimePackId ?? Guid.Empty;
         _model.Redistributables = current.Redistributables;
 
@@ -198,6 +208,7 @@
                 KeepWorkFiles = _model.KeepWorkFiles,
                 Compression = _model.Compression,
                 ReportLocation = _model.ReportLocation,
+                Platform = _model.Platform ?? AmazonPluginSettings.DefaultPlatform,
                 RuntimePackId = _model.RuntimePackId == Guid.Empty ? null : _model.RuntimePackId,
                 Redistributables = _model.Redistributables.ToList(),
             });
@@ -223,6 +234,7 @@
         public bool KeepWorkFiles { get; set; }
         public System.IO.Compression.CompressionLevel Compression { get; set; } = System.IO.Compression.CompressionLevel.Fastest;
         public AmazonReportLocation ReportLocation { get; set; } = AmazonReportLocation.File;
+        public string? Platform { get; set; } = AmazonPluginSettings.DefaultPlatform;
         public Guid RuntimePackId { get; set; }
         public IEnumerable<Guid> Redistributables { get; set; } = [];
     }

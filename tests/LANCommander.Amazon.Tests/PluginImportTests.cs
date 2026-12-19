@@ -214,6 +214,7 @@ public class PluginImportTests : IDisposable
             Assert.Equal([ScriptType.BeforeStart], game.Scripts.Select(s => s.Type));
             Assert.Contains(game.ExternalIds, id => id is { Provider: "Amazon", ExternalId: ProductId });
             Assert.Null(game.Notes);
+            Assert.Equal("PC (Microsoft Windows)", Assert.Single(game.Platforms).Name);
 
             using var archive = new ZipArchive(zip.GetEntry($"Archives/{game.Archives.Single().Id}")!.Open());
             Assert.Equal(

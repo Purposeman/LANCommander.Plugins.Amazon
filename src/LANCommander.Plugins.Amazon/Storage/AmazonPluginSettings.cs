@@ -21,6 +21,12 @@ public sealed record AmazonPluginSettings
     /// </summary>
     public System.IO.Compression.CompressionLevel Compression { get; init; } = System.IO.Compression.CompressionLevel.Fastest;
 
+    /// <summary>The platform imported games are for, matched by name on the server.</summary>
+    public string Platform { get; init; } = DefaultPlatform;
+
+    /// <summary>What LANCommander's metadata calls Windows.</summary>
+    public const string DefaultPlatform = "PC (Microsoft Windows)";
+
     /// <summary>Where the import report goes: a file in the game's folder (default), the game's notes, or both.</summary>
     public AmazonReportLocation ReportLocation { get; init; } = AmazonReportLocation.File;
 
